@@ -11,7 +11,12 @@
   function t(k, v) { return TY.i18n ? TY.i18n.t(k, v) : k; }
   function ent() { return TY.entidad(entId); }
   function nombreServicio(letra) { return TY.i18n ? TY.i18n.srvNombre(ent(), letra) : (TY.servicio(ent(), letra) ? TY.servicio(ent(), letra).nombre : letra); }
-  function accion(fn) { return S.modificar(function (est) { return fn(est.entidades[entId], Date.now(), est); }); }
+  function te(msg) { return TY.i18n && TY.i18n.error ? TY.i18n.error(msg) : msg; }
+  function accion(nombre, args) {
+    var a = { entidad: entId };
+    for (var k in args) a[k] = args[k];
+    return S.ejecutar(nombre, a);
+  }
 
   // ---------- Operación ----------
   function dibujarMetricasOps(fila) {
@@ -50,7 +55,7 @@
         '<div class="etiquetas">' + U.etiquetas(tr) + "</div>"
       : '<p class="libre">' + U.esc(estTxt) + "</p>") + "</div>";
 
-    var otros = fila.modulos.length ? Object.keys(fila.contador).filter(function (l) { return !tr || l !== tr.servicio; }) : [];
+    var otros = Object.keys(fila.contador).filter(function (l) { return !tr || l !== tr.servicio; });
     h += '<div class="modulo-acciones">' +
       '<button type="button" class="btn ancho" data-accion="llamar" data-modulo="' + n + '"' + (libre && esperando ? "" : " disabled") + ">" + U.icono("llamar") + U.esc(t("admin_call_next")) + "</button>" +
       '<button type="button" class="btn-sec" data-accion="repetir" data-modulo="' + n + '"' + (tr && tr.llamadas < C.MAX_LLAMADOS ? "" : " disabled") + ">" + U.icono("campana") + U.esc(t("admin_recall")) + "</button>" +
@@ -76,10 +81,10 @@
       var ciu = tr.ciudadano && tr.ciudadano.nombre ? '<small class="meta">' + U.esc(tr.ciudadano.nombre) + (tr.ciudadano.docMask ? " · " + U.esc(tr.ciudadano.docMask) : "") + "</small>" : "";
       var sop = tr.verificacion && (tr.verificacion.ref || tr.verificacion.archivo)
         ? '<small class="meta mono">' + U.esc(tr.verificacion.ref || tr.verificacion.archivo) + "</small>" : "";
-      var accPref = tr.preferencial && (!tr.verificacion || tr.verificacion.estado !== "verificado")
-        ? '<button type="button" class="btn-sec btn-chico" data-accion="validar-pref" data-codigo="' + tr.codigo + '">' + U.esc(t("admin_verify_pref")) + '</button> ' +
-          '<button type="button" class="btn-texto btn-chico btn-peligro" data-accion="revocar-pref" data-codigo="' + tr.codigo + '">' + U.esc(t("admin_revoke_pref")) + "</button>"
-        : '<span class="meta">—</span>';
+      var porValidar = !tr.verificacion || tr.verificacion.estado !== "verificado";
+      var accPref = !tr.preferencial ? '<span class="meta">—</span>' :
+        (porValidar ? '<button type="button" class="btn-sec btn-chico" data-accion="validar-pref" data-codigo="' + tr.codigo + '">' + U.esc(t("admin_verify_pref")) + '</button> ' : "") +
+        '<button type="button" class="btn-texto btn-chico btn-peligro" data-accion="revocar-pref" data-codigo="' + tr.codigo + '">' + U.esc(t("admin_revoke_pref")) + "</button>";
       return '<tr><td class="mono">' + (i + 1) + '</td><td><b class="mono">' + tr.codigo + "</b> " + ciu + sop + '<div class="etiquetas">' + U.etiquetas(tr) + "</div></td><td>" + U.esc(nombreServicio(tr.servicio)) + '</td><td class="meta">' + U.esc(U.haceTxt(tr.elegibleDesde, now)) + "</td><td>" + accPref + "</td></tr>";
     });
     U.poner($("adm-cola"), tablaTurnos(t("admin_no_waiting"), filas, ["#", t("admin_col_ticket"), t("admin_col_service"), t("admin_col_wait"), ""]));
@@ -218,7 +223,7 @@
   // ---------- Usuarios y Auditoría ----------
   function dibujarUsuarios() {
     if (!SEG) return;
-    var ses = SEG.sesionActual(), esAdmin = SEG.tienePermiso("usuarios");
+    var ses = S.sesion(), esAdmin = !!ses && ses.rol === "admin";
     var secBox = $("adm-seguridad-estado");
     if (secBox && SEG.resumenSeguridad) {
       var rs = SEG.resumenSeguridad();
@@ -229,7 +234,7 @@
       '<p class="etiqueta etiqueta-estado" style="margin-bottom:12px">' + U.esc(t("admin_users_no_perm", { rol: ses ? ses.rol : "" })) + "</p>";
     $("adm-crear-usuario-panel").hidden = !esAdmin;
 
-    var lista = SEG.listarUsuarios();
+    var lista = S.usuarios();
     var filas = lista.map(function (u) {
       var acc = !esAdmin ? '<span class="meta">—</span>' :
         '<button type="button" class="btn-sec btn-chico" data-accion="toggle-usr" data-uid="' + u.id + '">' + U.esc(u.activo ? t("admin_deactivate") : t("admin_activate")) + "</button> " +
@@ -239,7 +244,7 @@
     });
     U.poner($("adm-usuarios-tabla"), tablaTurnos(t("admin_no_users"), filas, [t("admin_col_staff"), t("admin_role"), t("admin_col_entity"), t("admin_col_status"), ""]));
 
-    var aud = SEG.listarAuditoria().slice(0, 12);
+    var aud = S.auditoria().slice(0, 12);
     var filasAud = aud.map(function (a) {
       return '<tr><td class="mono meta">' + U.hora(a.ts) + '</td><td class="mono">' + U.esc(a.actor) + "</td><td>" + U.esc(a.accion) + '</td><td class="meta">' + U.esc(a.detalle) + "</td></tr>";
     });
@@ -255,7 +260,7 @@
   }
 
   function dibujarSim(est) {
-    var puedeReset = SEG && SEG.tienePermiso("reiniciar");
+    var ses = S.sesion(), puedeReset = !!ses && ses.rol === "admin";
     U.poner($("adm-sim"),
       '<label class="casilla"><input type="checkbox" id="sim-llegadas"' + (est.simulador ? " checked" : "") + ">" + U.esc(t("admin_sim_arrivals")) + "</label>" +
       '<label class="casilla"><input type="checkbox" id="sim-auto"' + (est.automatico ? " checked" : "") + ">" + U.esc(t("admin_sim_auto")) + "</label>" +
@@ -280,7 +285,7 @@
   }
 
   function dibujar() {
-    var ses = SEG ? SEG.sesionActual() : null;
+    var ses = S.sesion();
     if (!ses) {
       if ($("vista-login") && $("vista-login").hidden) mostrar();
       return;
@@ -320,11 +325,14 @@
   }
 
   // ---------- Eventos ----------
-  function sobreModulo(n, fn) {
-    var r = accion(fn);
-    mensajes = {};
-    if (r && r.error) mensajes[n] = r.error;
-    return r;
+  // Ejecuta un comando y, si falla, muestra el motivo
+  function orden(nombre, args, alTerminar, n) {
+    return accion(nombre, args).then(function (r) {
+      mensajes = {};
+      if (!r.ok) { if (n) mensajes[n] = te(r.error); else U.avisar(te(r.error)); }
+      else if (alTerminar) alTerminar(r);
+      dibujar();
+    });
   }
 
   function alPulsar(e) {
@@ -333,95 +341,83 @@
 
     var b = e.target.closest("button");
     if (!b) return;
-    if (b.id === "btn-salir") { SEG.cerrarSesion(); return mostrar(); }
+    if (b.id === "btn-salir") { S.cerrarSesion().then(mostrar); return; }
     if (b.id === "btn-exportar-csv") { exportarCsv(); return; }
 
-    var a = b.dataset.accion, n = +b.dataset.modulo;
+    var a = b.dataset.accion, n = +b.dataset.modulo, cod = b.dataset.codigo;
     if (!a) return;
     if (a === "estado") {
-      var r = sobreModulo(n, function (f, now) { return Q.estadoModulo(f, n, b.dataset.estado, now); });
-      if (r.ok && r.afectadas) mensajes[n] = r.afectadas + " cita(s) agendadas afectadas.";
+      orden("estadoModulo", { modulo: n, estado: b.dataset.estado }, function (r) {
+        if (r.afectadas) mensajes[n] = t("admin_slots_affected", { n: r.afectadas });
+      }, n);
     } else if (a === "llamar") {
-      var l = sobreModulo(n, function (f, now) { return Q.siguiente(f, n, now); });
-      if (l.ok && !l.turno) mensajes[n] = "No hay turnos listos para llamar.";
-    } else if (a === "repetir") sobreModulo(n, function (f, now) { return Q.repetir(f, n, now); });
-    else if (a === "atendido" || a === "ausente") sobreModulo(n, function (f, now) { return Q.cerrar(f, n, a, now); });
+      orden("llamar", { modulo: n }, function (r) { if (!r.turno) mensajes[n] = t("admin_none_ready"); }, n);
+    } else if (a === "repetir") orden("repetir", { modulo: n }, null, n);
+    else if (a === "atendido" || a === "ausente") orden("cerrarTurno", { modulo: n, resultado: a }, null, n);
     else if (a === "transferir") {
       var destino = $("tr-" + n).value;
-      var tr = sobreModulo(n, function (f, now) { return Q.transferir(f, n, destino, now); });
-      if (tr.ok) U.avisar(tr.turno.codigo + " → " + nombreServicio(destino));
-    } else if (a === "reactivar") {
-      var re = accion(function (f, now) { return Q.reactivar(f, b.dataset.codigo, now); });
-      U.avisar(re.ok ? b.dataset.codigo + " reactivado" : re.error);
-    } else if (a === "validar-pref") {
-      var vp = accion(function (f, now) { return Q.validarPrioridad(f, b.dataset.codigo, true, now); });
-      if (vp.ok) U.avisar(t("admin_pref_verified_msg", { code: b.dataset.codigo }));
-    } else if (a === "revocar-pref") {
-      var rp = accion(function (f, now) { return Q.validarPrioridad(f, b.dataset.codigo, false, now); });
-      if (rp.ok) U.avisar(t("admin_pref_revoked_msg", { code: b.dataset.codigo }));
-    } else if (a === "cancelar-cita") {
-      accion(function (f, now) { return Q.cancelar(f, b.dataset.codigo, now, true); });
-      U.avisar(b.dataset.codigo + " cancelado");
-    } else if (a === "toggle-franja") {
+      orden("transferir", { modulo: n, destino: destino }, function (r) { U.avisar(r.turno.codigo + " → " + nombreServicio(destino)); }, n);
+    } else if (a === "reactivar") orden("reactivar", { codigo: cod }, function () { U.avisar(t("admin_reactivated", { code: cod })); });
+    else if (a === "validar-pref") orden("validarPrioridad", { codigo: cod, aprobada: true }, function () { U.avisar(t("admin_pref_verified_msg", { code: cod })); });
+    else if (a === "revocar-pref") orden("validarPrioridad", { codigo: cod, aprobada: false }, function () { U.avisar(t("admin_pref_revoked_msg", { code: cod })); });
+    else if (a === "cancelar-cita") orden("cancelarCita", { codigo: cod }, function () { U.avisar(t("admin_cancelled", { code: cod })); });
+    else if (a === "toggle-franja") {
       var ini = +b.dataset.inicio;
-      accion(function (fila) { A.cerrarFranja(fila, ini, !fila.franjasCerradas[ini]); });
+      orden("cerrarFranja", { inicio: ini, cerrar: !S.estado().entidades[entId].franjasCerradas[ini] });
     } else if (a === "toggle-usr") {
-      var uid = b.dataset.uid;
-      var target = SEG.listarUsuarios().filter(function (u) { return u.id === uid; })[0];
-      if (target) {
-        var ru = SEG.actualizarUsuario(uid, { activo: !target.activo });
-        if (!ru.ok) U.avisar(ru.error);
-      }
+      var target = S.usuarios().filter(function (u) { return u.id === b.dataset.uid; })[0];
+      if (target) S.gestionarUsuario("activar", target.id, { activo: !target.activo }).then(function (r) { if (!r.ok) U.avisar(te(r.error)); dibujar(); });
     } else if (a === "del-usr") {
-      var rdel = SEG.eliminarUsuario(b.dataset.uid);
-      if (!rdel.ok) U.avisar(rdel.error);
-    } else if (a === "reiniciar") confirmarReinicio = true;
-    else if (a === "reiniciar-no") confirmarReinicio = false;
-    else if (a === "reiniciar-si") { confirmarReinicio = false; S.reiniciar(); mensajes = {}; U.avisar("Jornada reiniciada"); }
-    dibujar();
+      S.gestionarUsuario("eliminar", b.dataset.uid, {}).then(function (r) { if (!r.ok) U.avisar(te(r.error)); dibujar(); });
+    } else if (a === "reiniciar" || a === "reiniciar-no") { confirmarReinicio = a === "reiniciar"; dibujar(); }
+    else if (a === "reiniciar-si") {
+      confirmarReinicio = false;
+      S.reiniciar().then(function (r) { mensajes = {}; U.avisar(r.ok ? t("admin_day_reset") : te(r.error)); dibujar(); });
+    }
   }
 
   function alEnviar(e) {
     e.preventDefault();
     var f = e.target;
     if (f.id === "form-login") {
-      var r = SEG.autenticar($("usuario").value, $("clave").value);
-      var err = $("error-login");
-      err.hidden = r.ok;
-      if (!r.ok) {
-        err.textContent = r.bloqueadoSeg ? t("admin_locked", { seg: r.bloqueadoSeg }) : t("admin_bad_creds");
-        $("clave").focus();
-      } else {
-        mostrar();
-      }
+      S.iniciarSesion($("usuario").value, $("clave").value).then(function (r) {
+        var err = $("error-login");
+        err.hidden = r.ok;
+        if (!r.ok) {
+          err.textContent = r.bloqueadoSeg ? t("admin_locked", { seg: r.bloqueadoSeg }) : r.sinRed ? te(r.error) : t("admin_bad_creds");
+          $("clave").focus();
+        } else mostrar();
+      });
     } else if (f.id === "form-recepcion") {
       var codigo = $("rec-codigo").value.trim().toUpperCase(), error = $("rec-error");
-      var rc = accion(function (fila, now) { return Q.checkIn(fila, codigo, now); });
-      error.hidden = rc.ok;
-      if (rc.ok) { U.avisar(codigo + " · " + t("checkin_ok")); $("rec-codigo").value = ""; }
-      else error.textContent = rc.abre ? t("checkin_opens_at", { hora: U.hora(rc.abre) }) : rc.error;
-      dibujar();
+      accion("checkInRecepcion", { codigo: codigo }).then(function (rc) {
+        error.hidden = rc.ok;
+        if (rc.ok) { U.avisar(codigo + " · " + t("checkin_ok")); $("rec-codigo").value = ""; }
+        else error.textContent = rc.abre ? t("checkin_opens_at", { hora: U.hora(rc.abre) }) : te(rc.error);
+        dibujar();
+      });
     } else if (f.id === "form-nuevo-usuario") {
-      var ru = SEG.crearUsuario({
+      S.gestionarUsuario("crear", null, {
         nombre: $("nu-nombre").value,
         usuario: $("nu-usuario").value,
         clave: $("nu-clave").value,
         rol: $("nu-rol").value,
         entidad: $("nu-entidad").value
+      }).then(function (ru) {
+        var errNu = $("nu-error");
+        errNu.hidden = ru.ok;
+        if (!ru.ok) { errNu.textContent = te(ru.error); return; }
+        f.reset();
+        $("usr-fuerza-barra").setAttribute("data-nivel", "0");
+        $("usr-fuerza-txt").textContent = "";
+        U.avisar(t("admin_user_created", { user: ru.usuario.usuario }));
+        dibujar();
       });
-      var errNu = $("nu-error");
-      errNu.hidden = ru.ok;
-      if (!ru.ok) { errNu.textContent = ru.error; return; }
-      f.reset();
-      $("usr-fuerza-barra").setAttribute("data-nivel", "0");
-      $("usr-fuerza-txt").textContent = "";
-      U.avisar("Usuario @" + ru.usuario.usuario + " creado.");
-      dibujar();
     }
   }
 
   function mostrar() {
-    var dentro = !!(SEG && SEG.sesionActual());
+    var dentro = !!S.sesion();
     $("vista-login").hidden = dentro;
     $("vista-panel").hidden = !dentro;
     if (dentro) {
@@ -437,26 +433,30 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    U.reloj($("adm-reloj"));
-    document.addEventListener("click", alPulsar);
-    document.addEventListener("submit", alEnviar);
-    document.addEventListener("change", function (e) {
-      var c = e.target;
-      if (c.id === "adm-entidad") { entId = c.value; mensajes = {}; dibujar(); }
-      else if (c.id === "sim-llegadas") { S.modificar(function (est) { est.simulador = c.checked; }); dibujar(); }
-      else if (c.id === "sim-auto") S.modificar(function (est) { est.automatico = c.checked; });
-      else if (c.id === "fr-servicio") { franjaSrv = c.value; dibujar(); }
-    });
-    var nuClave = $("nu-clave");
-    if (nuClave) {
-      nuClave.addEventListener("input", function () {
-        var fz = SEG.fuerzaClave(nuClave.value);
-        $("usr-fuerza-barra").setAttribute("data-nivel", fz.puntaje);
-        $("usr-fuerza-txt").textContent = nuClave.value ? fz.etiqueta : "";
+    var demo = document.querySelector(".nota-demo");
+    if (demo && TY.entorno && !TY.entorno.demo) demo.hidden = true;
+    S.listo(function () {
+      U.reloj($("adm-reloj"));
+      document.addEventListener("click", alPulsar);
+      document.addEventListener("submit", alEnviar);
+      document.addEventListener("change", function (e) {
+        var c = e.target;
+        if (c.id === "adm-entidad") { entId = c.value; mensajes = {}; dibujar(); }
+        else if (c.id === "sim-llegadas") orden("simulador", { llegadas: c.checked });
+        else if (c.id === "sim-auto") orden("simulador", { automatico: c.checked });
+        else if (c.id === "fr-servicio") { franjaSrv = c.value; dibujar(); }
       });
-    }
-    mostrar();
-    S.suscribir(dibujar);
-    if (TY.i18n) TY.i18n.onChange(dibujar);
+      var nuClave = $("nu-clave");
+      if (nuClave) {
+        nuClave.addEventListener("input", function () {
+          var fz = SEG.fuerzaClave(nuClave.value);
+          $("usr-fuerza-barra").setAttribute("data-nivel", fz.puntaje);
+          $("usr-fuerza-txt").textContent = nuClave.value ? fz.etiqueta : "";
+        });
+      }
+      mostrar();
+      S.suscribir(dibujar);
+      if (TY.i18n) TY.i18n.onChange(dibujar);
+    });
   });
 })();

@@ -906,3 +906,21 @@ body.pantalla .acc-flotante-boton { opacity: 0.85; }
 html[data-contraste="alto"] .entidad, html[data-contraste="alto"] .panel, html[data-contraste="alto"] .modulo, html[data-contraste="alto"] .acceso,
 html[data-contraste="alto"] .metrica, html[data-contraste="alto"] .ticket { border-width: 2px; border-color: #000000; }
 html[data-contraste="alto"] .tablero, html[data-contraste="alto"] .sala-caja, html[data-contraste="alto"] .sala-ahora { background: #000000; border: 2px solid #FFFFFF; }
+
+/* Ajustes de accesibilidad que no cambian el diseño: reflujo con texto grande (WCAG 1.4.10) y contraste */
+.hero-grid > *, .entidades > *, .pedir-grid > *, .admin-grid > * { min-width: 0; }
+.hero h1.hero-eslogan, .hero-sub { overflow-wrap: anywhere; }
+@media (max-width: 920px) { .hero-grid, .entidades-inicio, .pasos-grid, .portales-grid { grid-template-columns: minmax(0, 1fr); } }
+.entidades { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.busqueda-entidades { min-width: min(100%, 15rem); }
+.barra-entidad .titulo { min-width: min(100%, 14rem); }
+.barra-entidad .titulo > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.mis-turnos-lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.mi-chip { min-width: 0; }
+.mi-chip > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.metrica { min-width: 0; overflow-wrap: anywhere; }
+.tabla th { color: var(--texto-secundario); }
+@media (max-width: 420px) {
+  .sala-barra, .sala-controles { flex-wrap: wrap; min-width: 0; }
+  .sala-controles > div:first-child, .sala-controles select { min-width: 0; max-width: 100%; }
+}

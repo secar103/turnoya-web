@@ -11,7 +11,6 @@ TY.seguridad = (function () {
   var SESION_EXPIRA_MS = 60 * 60 * 1000; // 60 minutos
   var MAX_INTENTOS = 5;
   var BLOQUEO_MS = 30 * 1000;
-  var CLAVE_LOCAL = "TurnoYa-Tuluá-2026-Key";
 
   var memLocal = {}, memSesion = {};
 
@@ -140,20 +139,6 @@ TY.seguridad = (function () {
     if (s.length < 4) return "•••";
     return s.slice(0, 3) + " ••• " + s.slice(-4);
   }
-  function cifrarLocal(str) {
-    var b = utf8Bytes(str || ""), k = utf8Bytes(CLAVE_LOCAL), out = "";
-    for (var i = 0; i < b.length; i++) out += String.fromCharCode(b[i] ^ k[i % k.length]);
-    try { return btoa(out); } catch (e) { return out; }
-  }
-  function descifrarLocal(enc) {
-    if (!enc) return "";
-    try {
-      var raw = atob(enc), k = utf8Bytes(CLAVE_LOCAL), bytes = [];
-      for (var i = 0; i < raw.length; i++) bytes.push(raw.charCodeAt(i) ^ k[i % k.length]);
-      return decodeURIComponent(escape(String.fromCharCode.apply(null, bytes)));
-    } catch (e) { return ""; }
-  }
-
   // ---------- Auditoría ----------
   function registrarEvento(actor, accion, detalle, resultado) {
     var lista = leerLocal(CLAVE_AUDITORIA) || [];
@@ -353,7 +338,6 @@ TY.seguridad = (function () {
     var perfil = {
       id: "c-" + Date.now(),
       nombre: nombre,
-      documentoCif: cifrarLocal(doc),
       documentoMask: enmascararDocumento(doc),
       correo: correo,
       preferencial: datos.preferencial || null,
@@ -399,7 +383,7 @@ TY.seguridad = (function () {
   }
 
   function borrarTodosDatosLocales() {
-    var claves = ["ty-mis-turnos-v2", CLAVE_CIUDADANOS, CLAVE_SESION_CIU, "ty-notif-on"];
+    var claves = ["ty-mis-turnos-v2", "ty-emitidos-v1", CLAVE_CIUDADANOS, CLAVE_SESION_CIU, "ty-notif-on"];
     claves.forEach(function (k) {
       delete memLocal[k];
       try { localStorage.removeItem(k); } catch (e) { /* noop */ }
@@ -407,55 +391,10 @@ TY.seguridad = (function () {
     registrarEvento("ciudadano", "borrado_datos_locales", "Ejercicio de derecho de supresión (Ley 1581)", "ok");
   }
 
-  function webCryptoDisponible() {
-    return typeof crypto !== "undefined" && !!crypto.subtle && typeof TextEncoder === "function";
-  }
-
-  function obtenerClaveAES() {
-    var raw = utf8Bytes(sha256(CLAVE_LOCAL)).slice(0, 32);
-    return crypto.subtle.importKey("raw", new Uint8Array(raw), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
-  }
-
-  function cifrarAES(texto) {
-    if (!webCryptoDisponible()) return Promise.resolve("v1:" + cifrarLocal(texto));
-    var iv = crypto.getRandomValues(new Uint8Array(12));
-    var datos = new TextEncoder().encode(String(texto || ""));
-    return obtenerClaveAES().then(function (key) {
-      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, datos);
-    }).then(function (buf) {
-      var arr = new Uint8Array(buf), out = new Uint8Array(12 + arr.length);
-      out.set(iv, 0); out.set(arr, 12);
-      var bin = "";
-      for (var i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
-      return "aes:" + btoa(bin);
-    }).catch(function () {
-      return "v1:" + cifrarLocal(texto);
-    });
-  }
-
-  function descifrarAES(payload) {
-    var s = String(payload || "");
-    if (s.indexOf("aes:") !== 0 || !webCryptoDisponible()) {
-      return Promise.resolve(descifrarLocal(s.replace(/^v1:/, "")));
-    }
-    try {
-      var bin = atob(s.slice(4)), bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var iv = bytes.slice(0, 12), data = bytes.slice(12);
-      return obtenerClaveAES().then(function (key) {
-        return crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, data);
-      }).then(function (plain) {
-        return new TextDecoder().decode(plain);
-      }).catch(function () { return ""; });
-    } catch (e) {
-      return Promise.resolve("");
-    }
-  }
-
   function resumenSeguridad() {
     return {
       algoritmoHash: "SHA-256 (64 rondas + sal)",
-      cifrado: webCryptoDisponible() ? "Web Crypto AES-GCM 256" : "Local XOR+Base64 (file://)",
+      cifrado: TY.entorno && TY.entorno.servidor ? "AES-256-GCM (servidor)" : "no disponible en modo local",
       bloqueoIntentos: MAX_INTENTOS,
       expiracionMin: Math.round(SESION_EXPIRA_MS / 60000)
     };
@@ -464,8 +403,7 @@ TY.seguridad = (function () {
   return {
     sha256: sha256, generarSalt: generarSalt, hashClave: hashClave, verificarClave: verificarClave, fuerzaClave: fuerzaClave,
     sanitizar: sanitizar, enmascararDocumento: enmascararDocumento, enmascararTelefono: enmascararTelefono,
-    cifrarLocal: cifrarLocal, descifrarLocal: descifrarLocal,
-    webCryptoDisponible: webCryptoDisponible, cifrarAES: cifrarAES, descifrarAES: descifrarAES, resumenSeguridad: resumenSeguridad,
+    resumenSeguridad: resumenSeguridad,
     listarUsuarios: listarUsuarios, crearUsuario: crearUsuario, actualizarUsuario: actualizarUsuario, eliminarUsuario: eliminarUsuario,
     autenticar: autenticar, sesionActual: sesionActual, cerrarSesion: cerrarSesion, tienePermiso: tienePermiso,
     registrarEvento: registrarEvento, listarAuditoria: listarAuditoria,

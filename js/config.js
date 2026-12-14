@@ -36,7 +36,8 @@ TY.config = (function () {
 
     INTERVALO_SIM: 5000,          // el simulador mueve la fila cada 5 s
     CLAVE: "ty-filas-v2",
-    CLAVE_MIS: "ty-mis-turnos-v2"
+    CLAVE_MIS: "ty-mis-turnos-v2",
+    CLAVE_EMITIDOS: "ty-emitidos-v1"
   };
 })();
 

@@ -23,15 +23,12 @@
   function filaDe(est) { return est.entidades[ent.id]; }
 
   // ---------- Mis turnos (este dispositivo) ----------
-  function limpiarMis(est) {
-    var mis = S.misTurnos(), vivos = mis.filter(function (m) { return est.entidades[m.entidad] && est.entidades[m.entidad].turnos[m.codigo]; });
-    if (vivos.length !== mis.length) S.guardarMisTurnos(vivos);
-    return vivos;
-  }
-  function agregarMis(entId, codigo) {
-    var mis = S.misTurnos().filter(function (m) { return m.entidad !== entId; });
-    mis.push({ entidad: entId, codigo: codigo });
-    S.guardarMisTurnos(mis);
+  function te(msg) { return TY.i18n && TY.i18n.error ? TY.i18n.error(msg) : msg; }
+  // Comando sobre la entidad en pantalla
+  function orden(nombre, args, op) {
+    var a = { entidad: ent.id };
+    for (var k in args) a[k] = args[k];
+    return S.ejecutar(nombre, a, op);
   }
   function quitarMis(entId, codigo) {
     S.guardarMisTurnos(S.misTurnos().filter(function (m) { return !(m.entidad === entId && m.codigo === codigo); }));
@@ -41,7 +38,7 @@
       var tb = est.entidades[entId] && est.entidades[entId].turnos[ticketBuscado.codigo];
       if (tb) return tb;
     }
-    var m = S.misTurnos().filter(function (x) { return x.entidad === entId; })[0];
+    var m = S.misTurnos().filter(function (x) { return x.entidad === entId && S.esValido(est, x); })[0];
     return m ? est.entidades[entId].turnos[m.codigo] || null : null;
   }
   var ACTIVOS = ["agendado", "en-camino", "en-sala", "llamado"];
@@ -63,7 +60,7 @@
     var now = Date.now();
     S.misTurnos().forEach(function (m) {
       var fila = est.entidades[m.entidad], tr = fila && fila.turnos[m.codigo];
-      if (!tr) return;
+      if (!tr || !S.esValido(est, m)) return;
       var prev = anteriores[m.codigo];
       var entObj = TY.entidad(m.entidad);
       var entNom = TY.i18n ? TY.i18n.entNombre(entObj) : entObj.nombre;
@@ -118,7 +115,7 @@
   }
 
   function actualizarBarraSuperior() {
-    var ciu = SEG ? SEG.ciudadanoActual() : null;
+    var ciu = S.ciudadano();
     var pEt = $("perfil-etiqueta");
     if (pEt) pEt.textContent = ciu ? ciu.nombre : t("citizen_guest");
 
@@ -194,7 +191,7 @@
 
   function dibujarMis(est) {
     var caja = $("mis-turnos");
-    var mis = kiosco ? [] : limpiarMis(est);
+    var mis = kiosco ? [] : S.limpiarMisTurnos();
     caja.hidden = mis.length === 0;
     U.poner($("mis-turnos-lista"), mis.map(function (m) {
       var e = TY.entidad(m.entidad), tr = est.entidades[m.entidad].turnos[m.codigo];
@@ -390,6 +387,9 @@
       "</details>";
     }
 
+    if (!TY.comandos.dentroDeHorario(fila, now) && (kiosco || form.cuando === "ahora")) falta = t("closed_now", { abre: U.hora(fila.horario.abre), cierra: U.hora(fila.horario.cierra) });
+    // Con servidor, el kiosco lo abre un funcionario en el equipo de recepción
+    if (kiosco && S.remoto && !S.sesion()) falta = t("kiosk_needs_login");
     var texto = kiosco ? t("btn_submit_kiosk") : form.cuando === "hora" ? (form.inicio ? t("btn_submit_slot", { hora: U.hora(form.inicio) }) : t("btn_submit_slot_empty")) : t("btn_submit_now");
     h += '<button type="submit" class="btn btn-grande btn-bloque"' + (falta ? " disabled" : "") + ">" + U.esc(texto) + "</button>";
     h += '<p class="suave" id="falta" style="margin:8px 0 0">' + U.esc(falta || "") + "</p></form>";
@@ -640,7 +640,7 @@
   function dibujarPerfilModal() {
     var cont = $("perfil-contenido");
     if (!cont || !SEG) return;
-    var ciu = SEG.ciudadanoActual();
+    var ciu = S.ciudadano();
     if (ciu) {
       var opcionesPref = '<option value="">' + U.esc(t("profile_none")) + "</option>" + Object.keys(TY.PREFERENCIAL).map(function (k) {
         var pNom = TY.i18n ? TY.i18n.prefNombre(k) : TY.PREFERENCIAL[k];
@@ -697,7 +697,7 @@
 
   // ---------- Acciones ----------
   function datosCiudadanoForm() {
-    var ciu = SEG ? SEG.ciudadanoActual() : null;
+    var ciu = S.ciudadano();
     var nomEl = $("ciu-nombre"), docEl = $("ciu-doc");
     var nom = nomEl ? SEG.sanitizar(nomEl.value) : (ciu ? ciu.nombre : "");
     var doc = docEl ? SEG.sanitizar(docEl.value) : "";
@@ -716,40 +716,36 @@
     };
   }
 
+  var enviando = false;
   function pedirTurno() {
-    var pref = form.pref ? form.tipo : null, r, ahora = Date.now();
+    var pref = form.pref ? form.tipo : null;
     var verifOk = !form.pref || (form.verifEstado === "verificado" || form.verifEstado === "soporte-adjunto" || form.verifEstado === "pendiente-recepcion");
-    if (!form.servicio || (form.pref && (!form.tipo || !verifOk))) return;
-    var ciudadano = kiosco ? null : datosCiudadanoForm();
-    var verificacion = verificacionForm();
+    if (enviando || !form.servicio || (form.pref && (!form.tipo || !verifOk))) return;
+    var args = { servicio: form.servicio, preferencial: pref, ciudadano: kiosco ? null : datosCiudadanoForm(), verificacion: verificacionForm() };
+    var nombre = kiosco ? "pedirPresencial" : form.cuando === "hora" ? "reservarCita" : "pedirVirtual";
+    if (nombre === "reservarCita") args.inicio = form.inicio;
     ticketBuscado = null;
-
-    if (kiosco) {
-      r = S.modificar(function (est) { return Q.pedirPresencial(filaDe(est), form.servicio, pref, ahora, ciudadano, verificacion); });
-      ticketKiosco = r.codigo;
-      U.avisar(r.codigo);
-    } else if (form.cuando === "hora") {
-      var res = S.reservarCita(ent.id, form.servicio, form.inicio, pref, ciudadano, verificacion);
-      if (!res.ok) { U.avisar(res.error); form.inicio = null; dibujar(); return; }
-      agregarMis(ent.id, res.turno.codigo);
-      U.avisar(res.turno.codigo + " · " + U.hora(form.inicio));
-    } else {
-      r = S.modificar(function (est) { return Q.pedirVirtual(filaDe(est), form.servicio, pref, ahora, ciudadano, verificacion); });
-      agregarMis(ent.id, r.codigo);
-      U.avisar(r.codigo + " · " + t("state_on_way"));
-    }
-    form = VACIO();
-    dibujar();
-    var tt = $("ticket-titulo"); if (tt) tt.focus();
+    enviando = true;
+    orden(nombre, args, { recordar: !kiosco }).then(function (r) {
+      enviando = false;
+      if (!r.ok) { U.avisar(te(r.error)); if (nombre === "reservarCita") form.inicio = null; dibujar(); return; }
+      var cod = r.turno.codigo;
+      if (kiosco) { ticketKiosco = cod; U.avisar(cod); }
+      else U.avisar(cod + " · " + (nombre === "reservarCita" ? U.hora(r.turno.cita.inicio) : t("state_on_way")));
+      form = VACIO();
+      dibujar();
+      if (!kiosco && TY.notificaciones) TY.notificaciones.sincronizar();
+      var tt = $("ticket-titulo"); if (tt) tt.focus();
+    });
   }
 
   function confirmarLlegada(codigoSala) {
-    if (!S.validarCodigoSala(codigoSala, Date.now())) { errorCheckin = t("room_code_bad"); return dibujar(); }
     var tr = miTurno(S.estado(), ent.id);
-    var r = S.modificar(function (est) { return Q.checkIn(filaDe(est), tr.codigo, Date.now()); });
-    if (!r.ok) errorCheckin = r.abre ? t("checkin_opens_at", { hora: U.hora(r.abre) }) : r.error;
-    else { errorCheckin = null; U.avisar(t("checkin_ok")); }
-    dibujar();
+    orden("checkIn", { codigo: tr.codigo, codigoSala: codigoSala }).then(function (r) {
+      if (!r.ok) errorCheckin = r.abre ? t("checkin_opens_at", { hora: U.hora(r.abre) }) : te(r.error);
+      else { errorCheckin = null; U.avisar(t("checkin_ok")); }
+      dibujar();
+    });
   }
 
   function buscarPorCodigo(cod) {
@@ -763,7 +759,7 @@
   }
 
   function prellenarPerfil() {
-    var ciu = SEG ? SEG.ciudadanoActual() : null;
+    var ciu = S.ciudadano();
     if (ciu) {
       form.nombre = ciu.nombre || "";
       if (ciu.preferencial) { form.pref = true; form.tipo = ciu.preferencial; }
@@ -796,6 +792,13 @@
     actualizarClimaActivo();
     var foco = ent ? $("vista-entidad") : grupoSel ? $("vista-sedes") : $("titulo-listado");
     if (foco && document.readyState === "complete") foco.focus();
+  }
+
+  function cerrarPerfil() {
+    errorPerfil = "";
+    $("modal-perfil").hidden = true;
+    prellenarPerfil();
+    dibujar();
   }
 
   function eventos() {
@@ -843,7 +846,7 @@
     document.addEventListener("click", function (e) {
       var ptab = e.target.closest("[data-ptab]");
       if (ptab) { perfilTab = ptab.getAttribute("data-ptab"); errorPerfil = ""; dibujarPerfilModal(); return; }
-      if (e.target.closest("#btn-logout-perfil")) { SEG.logoutCiudadano(); dibujarPerfilModal(); actualizarBarraSuperior(); return; }
+      if (e.target.closest("#btn-logout-perfil")) { S.gestionarCiudadano("logout").then(function () { dibujarPerfilModal(); actualizarBarraSuperior(); }); return; }
 
       var estBtn = e.target.closest("[data-estrella]");
       if (estBtn) { estrellasSel = +estBtn.getAttribute("data-estrella"); dibujar(); return; }
@@ -862,7 +865,7 @@
       var b = e.target.closest("button");
       if (!b) return;
       if (b.id === "btn-verif-demo") {
-        var demos = { "discapacidad": "RLCPD-4821", "adulto-mayor": "CC-1954-8821", "embarazo": "PRE-2026-310", "ninos-brazos": "REC-FAM-09" };
+        var demos = { "discapacidad": "RLCPD-4821", "adulto-mayor": "CC-1954-8821", "embarazo": "PRE-2026-310", "ninos-brazos": "REC-FAM-2090" };
         form.verifRef = demos[form.tipo] || "RLCPD-4821";
         form.verifEstado = "verificado";
         form.verifError = "";
@@ -871,7 +874,7 @@
       if (b.id === "btn-verif-check") {
         var val = ($("pref-ref") ? $("pref-ref").value : form.verifRef).trim().toUpperCase();
         form.verifRef = val;
-        if (val.replace(/[^A-Z0-9]/g, "").length < 5) {
+        if (!TY.comandos.referenciaValida(val)) {
           form.verifEstado = null;
           form.verifError = t("pref_verif_bad");
         } else {
@@ -905,9 +908,8 @@
       } else if (acc === "cancelar") confirmarCancelar = tr.codigo;
       else if (acc === "cancelar-no") confirmarCancelar = null;
       else if (acc === "cancelar-si") {
-        var r = S.modificar(function (s) { return Q.cancelar(filaDe(s), tr.codigo, Date.now()); });
         confirmarCancelar = null;
-        U.avisar(r.ok ? t("end_cancelled") : r.error);
+        orden("cancelar", { codigo: tr.codigo }).then(function (r) { U.avisar(r.ok ? t("end_cancelled") : te(r.error)); dibujar(); });
       } else if (acc === "reprogramar") { reprog = tr.codigo; form.inicio = null; }
       else if (acc === "reprog-no") { reprog = null; form.inicio = null; }
       dibujar();
@@ -956,32 +958,37 @@
       else if (f.id === "form-turno") pedirTurno();
       else if (f.dataset.form === "checkin") confirmarLlegada($("cod-sala").value);
       else if (f.id === "form-reprog") {
-        var tr = miTurno(S.estado(), ent.id);
-        var r = S.modificar(function (est) { return A.reprogramar(filaDe(est), tr.codigo, form.inicio, Date.now()); });
-        U.avisar(r.ok ? U.hora(form.inicio) : r.error);
+        var tr = miTurno(S.estado(), ent.id), inicio = form.inicio;
         reprog = null; form.inicio = null;
-        dibujar();
+        orden("reprogramar", { codigo: tr.codigo, inicio: inicio }).then(function (r) {
+          U.avisar(r.ok ? U.hora(inicio) : te(r.error));
+          dibujar();
+        });
       } else if (f.id === "form-calificar") {
         var trc = miTurno(S.estado(), ent.id);
         var com = $("calif-comentario") ? $("calif-comentario").value : "";
-        var rc = S.modificar(function (est) { return Q.calificar(filaDe(est), trc.codigo, estrellasSel, com, Date.now()); });
-        if (rc.ok) U.avisar(t("rate_thanks", { stars: estrellasSel }));
-        dibujar();
+        orden("calificar", { codigo: trc.codigo, estrellas: estrellasSel, comentario: com }).then(function (rc) {
+          U.avisar(rc.ok ? t("rate_thanks", { stars: estrellasSel }) : te(rc.error));
+          dibujar();
+        });
       } else if (f.id === "form-perfil-login") {
-        var rl = SEG.loginCiudadano($("pl-correo").value, $("pl-clave").value);
-        if (!rl.ok) { errorPerfil = t("profile_bad_creds"); dibujarPerfilModal(); return; }
-        errorPerfil = ""; $("modal-perfil").hidden = true; prellenarPerfil(); dibujar();
+        S.gestionarCiudadano("login", { correo: $("pl-correo").value, clave: $("pl-clave").value }).then(function (rl) {
+          if (!rl.ok) { errorPerfil = t("profile_bad_creds"); dibujarPerfilModal(); return; }
+          cerrarPerfil();
+        });
       } else if (f.id === "form-perfil-reg") {
-        var rr = SEG.registrarCiudadano({
+        S.gestionarCiudadano("registro", {
           nombre: $("pr-nombre").value, documento: $("pr-doc").value,
           correo: $("pr-correo").value, clave: $("pr-clave").value
+        }).then(function (rr) {
+          if (!rr.ok) { errorPerfil = te(rr.error); dibujarPerfilModal(); return; }
+          cerrarPerfil();
         });
-        if (!rr.ok) { errorPerfil = rr.error; dibujarPerfilModal(); return; }
-        errorPerfil = ""; $("modal-perfil").hidden = true; prellenarPerfil(); dibujar();
       } else if (f.id === "form-perfil-pref") {
-        SEG.actualizarPreferenciaCiudadano({ preferencial: $("prof-pref").value });
-        U.avisar(t("profile_saved"));
-        $("modal-perfil").hidden = true; prellenarPerfil(); dibujar();
+        S.gestionarCiudadano("preferencia", { preferencial: $("prof-pref").value }).then(function () {
+          U.avisar(t("profile_saved"));
+          cerrarPerfil();
+        });
       }
     });
     window.addEventListener("hashchange", cambiarRuta);
@@ -990,10 +997,12 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (kiosco) document.title = t("nav_kiosk") + " | TurnoYa";
     if ($("barra-utilidades")) $("barra-utilidades").hidden = kiosco;
-    U.reloj($("reloj"));
-    eventos();
-    cambiarRuta();
-    S.suscribir(function () { dibujar(true); });
-    if (TY.i18n) TY.i18n.onChange(dibujar);
+    S.listo(function () {
+      U.reloj($("reloj"));
+      eventos();
+      cambiarRuta();
+      S.suscribir(function () { dibujar(true); });
+      if (TY.i18n) TY.i18n.onChange(dibujar);
+    });
   });
 })();

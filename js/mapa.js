@@ -8,6 +8,7 @@ TY.mapa = (function () {
   var mapaInstancia = null;
   var capaMarcadores = null;
   var userCoords = null;
+  var ultimaFirma = "", encuadre = "", ultimasOpciones = null, marcadores = {}, puntoUsuario = null, rutas = {};
   var CENTRO_TULUA = { lat: 4.0846, lng: -76.1953 };
 
   function t(k, v) { return TY.i18n ? TY.i18n.t(k, v) : k; }
@@ -55,6 +56,14 @@ TY.mapa = (function () {
     if (!userCoords) return "";
     var km = distanciaKm(userCoords.lat, userCoords.lng, ent.lat, ent.lng);
     var min = Math.max(2, Math.round(km * 12));
+    if (!userCoords.estimada && TY.apis) {
+      var clave = ent.id + "|" + userCoords.lat.toFixed(3) + "," + userCoords.lng.toFixed(3);
+      if (rutas[clave] === undefined) {
+        rutas[clave] = null;
+        TY.apis.calcularRuta(userCoords, ent, function (r) { rutas[clave] = r; });
+      }
+      if (rutas[clave]) { km = rutas[clave].km; min = rutas[clave].minutos; }
+    }
     var lang = TY.i18n ? TY.i18n.lang() : "es";
     if (lang === "en") return t("map_distance_mi", { mi: (km * 0.621371).toFixed(1), min: min });
     return t("map_distance_km", { km: km.toFixed(1), min: min });
@@ -68,10 +77,14 @@ TY.mapa = (function () {
     var link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    link.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+    link.crossOrigin = "";
     document.head.appendChild(link);
 
     var sc = document.createElement("script");
     sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    sc.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+    sc.crossOrigin = "";
     sc.async = true;
     var timer = setTimeout(function () { cargandoLeaflet = false; listo(false); }, 4000);
     sc.onload = function () {
@@ -164,22 +177,46 @@ TY.mapa = (function () {
     });
   }
 
-  function renderLeaflet(contenedor, opts) {
-    if (!window.L) return;
-    if (mapaInstancia) { try { mapaInstancia.remove(); } catch (e) { /* noop */ } mapaInstancia = null; }
+  // Si nada de lo visible cambió, no se toca (antes el mapa se recreaba cada segundo)
+  function firma(opts) {
+    return opts.entidades.map(function (e) {
+      var i = infoEspera(e, opts.estado);
+      return e.id + ":" + i.n + ":" + i.min + ":" + textoDistancia(e);
+    }).join("|") + "#" + opts.seleccionada + "#" + (TY.i18n ? TY.i18n.lang() : "es");
+  }
+
+  function crearMapa(contenedor) {
+    destruir();
     contenedor.innerHTML = '<div class="mapa-leaflet" id="ty-leaflet-canvas"></div>';
-    var canvas = document.getElementById("ty-leaflet-canvas");
-    if (!canvas) return;
+    var canvas = contenedor.firstChild;
     mapaInstancia = L.map(canvas, { scrollWheelZoom: false }).setView([CENTRO_TULUA.lat, CENTRO_TULUA.lng], 14);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: "&copy; OpenStreetMap"
     }).addTo(mapaInstancia);
-
     capaMarcadores = L.layerGroup().addTo(mapaInstancia);
-    var entidades = opts.entidades || TY.ENTIDADES;
+    marcadores = {}; encuadre = ""; puntoUsuario = null;
+    canvas.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-mapa-ir]");
+      if (btn && ultimasOpciones.onSelect) ultimasOpciones.onSelect(btn.getAttribute("data-mapa-ir"));
+    });
+  }
+
+  // Se actualizan los marcadores existentes: así no se cierra el globo abierto ni se pierde el zoom
+  function renderLeaflet(contenedor, opts) {
+    if (!window.L) return;
+    if (!mapaInstancia || !contenedor.querySelector("#ty-leaflet-canvas")) crearMapa(contenedor);
+    var actual = firma(opts), sedes = opts.entidades.map(function (e) { return e.id; }).join(",");
+    if (actual === ultimaFirma && sedes === encuadre) return;
+    ultimaFirma = actual;
+
+    Object.keys(marcadores).forEach(function (id) {
+      if (opts.entidades.some(function (e) { return e.id === id; })) return;
+      capaMarcadores.removeLayer(marcadores[id]);
+      delete marcadores[id];
+    });
     var puntos = [];
-    entidades.forEach(function (ent) {
+    opts.entidades.forEach(function (ent) {
       puntos.push([ent.lat, ent.lng]);
       var info = infoEspera(ent, opts.estado);
       var nombre = TY.i18n ? TY.i18n.entNombre(ent) : ent.nombre;
@@ -195,36 +232,38 @@ TY.mapa = (function () {
         "<div>" + TY.ui.esc(ent.direccion) + "</div>" +
         '<div class="mapa-popup-meta">' + t("map_waiting_now", { n: info.n, min: info.min }) + (dist ? " · " + dist : "") + "</div>" +
         '<button type="button" class="btn mapa-popup-btn" data-mapa-ir="' + ent.id + '">' + t("map_open_entity") + "</button></div>";
-      var mk = L.marker([ent.lat, ent.lng], { icon: icon }).addTo(capaMarcadores);
-      mk.bindPopup(popupHtml);
+      if (!marcadores[ent.id]) {
+        marcadores[ent.id] = L.marker([ent.lat, ent.lng], { icon: icon }).bindPopup(popupHtml).addTo(capaMarcadores);
+      } else marcadores[ent.id].setPopupContent(popupHtml);
     });
-    if (puntos.length === 1) {
-      mapaInstancia.setView(puntos[0], 15);
-    } else if (puntos.length > 1 && mapaInstancia.fitBounds) {
-      mapaInstancia.fitBounds(puntos, { padding: [36, 36], maxZoom: 15 });
+    if (sedes !== encuadre && puntos.length) {
+      encuadre = sedes;
+      if (puntos.length === 1) mapaInstancia.setView(puntos[0], 15);
+      else mapaInstancia.fitBounds(puntos, { padding: [36, 36], maxZoom: 15 });
     }
-
     if (userCoords) {
-      L.circleMarker([userCoords.lat, userCoords.lng], {
+      if (puntoUsuario) puntoUsuario.setLatLng([userCoords.lat, userCoords.lng]);
+      else puntoUsuario = L.circleMarker([userCoords.lat, userCoords.lng], {
         radius: 8, color: "#FFFFFF", weight: 2, fillColor: "#16794B", fillOpacity: 1
       }).addTo(capaMarcadores);
     }
-
-    canvas.addEventListener("click", function (e) {
-      var btn = e.target.closest("[data-mapa-ir]");
-      if (btn && opts.onSelect) opts.onSelect(btn.getAttribute("data-mapa-ir"));
-    });
   }
 
   function render(contenedor, opts) {
     if (!contenedor) return;
+    opts.entidades = opts.entidades || TY.ENTIDADES;
+    ultimasOpciones = opts;
     if (leafletCargado && window.L) {
       renderLeaflet(contenedor, opts);
       return;
     }
-    renderSvgFallback(contenedor, opts);
+    var actual = firma(opts);
+    if (actual !== ultimaFirma || !contenedor.firstChild) {
+      ultimaFirma = actual;
+      renderSvgFallback(contenedor, opts);
+    }
     cargarLeaflet(function (ok) {
-      if (ok && document.body.contains(contenedor)) renderLeaflet(contenedor, opts);
+      if (ok && document.body.contains(contenedor)) { ultimaFirma = ""; renderLeaflet(contenedor, ultimasOpciones); }
     });
   }
 
@@ -233,6 +272,7 @@ TY.mapa = (function () {
       try { mapaInstancia.remove(); } catch (e) { /* noop */ }
       mapaInstancia = null;
     }
+    ultimaFirma = "";
   }
 
   return {

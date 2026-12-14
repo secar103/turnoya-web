@@ -13,6 +13,20 @@ TY.i18n = (function () {
 
   var DIC = {
     es: {
+      priority_private: "Atención preferencial",
+      kiosk_needs_login: "Para emitir turnos presenciales, un funcionario debe iniciar sesión en este equipo.",
+      aria_live_pass: "Vista en vivo de turno",
+      board_login_code: "Inicia sesión como funcionario para verlo",
+      closed_now: "Atención cerrada. Horario: {abre} a {cierra}.",
+      admin_slots_affected: "{n} cita(s) agendadas afectadas.",
+      admin_none_ready: "No hay turnos listos para llamar.",
+      admin_reactivated: "{code} reactivado",
+      admin_cancelled: "{code} cancelado",
+      admin_day_reset: "Jornada reiniciada",
+      admin_user_created: "Usuario @{user} creado.",
+      aria_view_mode: "Modo de visualización",
+      aria_type_filter: "Filtrar por tipo de entidad",
+      aria_now_serving: "Turnos que se están atendiendo",
       // Navegación y pie
       skip_content: "Saltar al contenido principal",
       brand_home: "(ir al inicio)",
@@ -149,7 +163,7 @@ TY.i18n = (function () {
       citizen_name_placeholder: "Ej. Camila Vargas",
       citizen_doc_label: "Documento",
       citizen_doc_placeholder: "Ej. 1116248910",
-      citizen_privacy_note: "Tus datos quedan solo en este dispositivo y se enmascaran al mostrarse en sala.",
+      citizen_privacy_note: "Ley 1581: de tu documento y celular solo se guardan los últimos dígitos.",
       missing_service: "Elige un servicio para continuar.",
       missing_pref: "Selecciona el motivo de la atención preferencial.",
       missing_slot: "Selecciona una hora disponible para continuar.",
@@ -395,7 +409,7 @@ TY.i18n = (function () {
       pref_verif_input_ph: "Ej. RLCPD-4821",
       pref_verif_btn_check: "Verificar",
       pref_verif_btn_demo: "Usar código demo",
-      pref_verif_bad: "Ingresa al menos 5 caracteres (letras o números) para validar.",
+      pref_verif_bad: "La referencia debe incluir al menos 4 números.",
       pref_verif_ok_digital: "Soporte validado en registro demo ({ref}).",
       pref_verif_file_label: "Selecciona imagen o PDF del carné/certificado (solo lectura local, no se sube):",
       pref_verif_ok_file: "Archivo adjuntado: {file}",
@@ -411,6 +425,20 @@ TY.i18n = (function () {
     },
 
     en: {
+      priority_private: "Priority",
+      kiosk_needs_login: "A staff member must sign in on this device to issue walk-in tickets.",
+      aria_live_pass: "Live ticket preview",
+      board_login_code: "Sign in as staff to see it",
+      closed_now: "Closed. Opening hours: {abre} to {cierra}.",
+      admin_slots_affected: "{n} booked appointment(s) affected.",
+      admin_none_ready: "No tickets ready to be called.",
+      admin_reactivated: "{code} reactivated",
+      admin_cancelled: "{code} cancelled",
+      admin_day_reset: "Day reset",
+      admin_user_created: "User @{user} created.",
+      aria_view_mode: "View mode",
+      aria_type_filter: "Filter by entity type",
+      aria_now_serving: "Tickets being served",
       skip_content: "Skip to main content",
       brand_home: "(go to home)",
       nav_label: "Main",
@@ -543,7 +571,7 @@ TY.i18n = (function () {
       citizen_name_placeholder: "e.g. Camila Vargas",
       citizen_doc_label: "ID number",
       citizen_doc_placeholder: "e.g. 1116248910",
-      citizen_privacy_note: "Stored only on this device and masked on waiting-room displays.",
+      citizen_privacy_note: "Privacy: only the last digits of your ID and phone are stored.",
       missing_service: "Select a service to continue.",
       missing_pref: "Select a priority reason.",
       missing_slot: "Select an available time slot to continue.",
@@ -782,7 +810,7 @@ TY.i18n = (function () {
       pref_verif_input_ph: "e.g. RLCPD-4821",
       pref_verif_btn_check: "Verify",
       pref_verif_btn_demo: "Use demo code",
-      pref_verif_bad: "Enter at least 5 alphanumeric characters to verify.",
+      pref_verif_bad: "The reference needs at least 4 digits.",
       pref_verif_ok_digital: "Verified via demo registry ({ref}).",
       pref_verif_file_label: "Choose certificate image or PDF (read locally only, never uploaded):",
       pref_verif_ok_file: "Attached file: {file}",
@@ -845,7 +873,7 @@ TY.i18n = (function () {
     if (codigo !== "es" && codigo !== "en") return;
     actual = codigo;
     try { localStorage.setItem(CLAVE, codigo); } catch (e) { /* solo memoria */ }
-    aplicarDOM(document);
+    if (typeof document !== "undefined") aplicarDOM(document); // en Node no hay página
     listeners.forEach(function (fn) { try { fn(actual); } catch (e) { /* noop */ } });
   }
 
@@ -887,12 +915,70 @@ TY.i18n = (function () {
     return actual === "en" && s.nombreEn ? s.nombreEn : s.nombre;
   }
   function prefNombre(clave) {
+    if (clave === "reservada") return t("priority_private"); // el motivo solo lo ven su dueño y el personal
     if (actual === "en" && TY.PREFERENCIAL_EN && TY.PREFERENCIAL_EN[clave]) return TY.PREFERENCIAL_EN[clave];
     return (TY.PREFERENCIAL && TY.PREFERENCIAL[clave]) || clave;
   }
 
+  // Mensajes que devuelven el motor y el servidor (se escriben en español)
+  var ERRORES_EN = {
+    "No encontramos ese turno.": "We couldn't find that ticket.",
+    "Ya confirmaste tu llegada.": "You already confirmed your arrival.",
+    "Aún es temprano.": "It's still too early.",
+    "Tu cita venció.": "Your appointment expired.",
+    "Este turno ya no está activo.": "This ticket is no longer active.",
+    "Módulo inexistente.": "That desk does not exist.",
+    "El módulo no está disponible.": "The desk is not available.",
+    "Termina primero el turno actual.": "Finish the current ticket first.",
+    "No hay turno en este módulo.": "There is no ticket at this desk.",
+    "Ese turno no está marcado como ausente.": "That ticket is not marked absent.",
+    "Este turno ya se reactivó una vez.": "This ticket was already reactivated once.",
+    "Servicio inexistente.": "That service does not exist.",
+    "Elige otro servicio.": "Choose another service.",
+    "Finaliza o transfiere el turno actual antes de cambiar el módulo.": "Finish or transfer the current ticket before changing the desk.",
+    "Este turno ya no se puede cancelar.": "This ticket can no longer be cancelled.",
+    "Solo se pueden calificar turnos ya atendidos.": "Only served tickets can be rated.",
+    "Selecciona entre 1 y 5 estrellas.": "Select 1 to 5 stars.",
+    "Este turno no tiene prioridad preferencial activa.": "This ticket has no active priority.",
+    "Esa hora se acaba de ocupar.": "That time was just taken.",
+    "Esa hora ya no está disponible.": "That time is no longer available.",
+    "Esa hora no está disponible.": "That time is not available.",
+    "Solo se puede cambiar la hora antes de confirmar tu llegada.": "You can only change the time before checking in.",
+    "Elige una hora distinta.": "Choose a different time.",
+    "La atención está cerrada en este momento.": "Service is closed right now.",
+    "El código de sala no es correcto.": "The room code is not correct.",
+    "No tienes permiso para esta acción.": "You don't have permission for this action.",
+    "Entidad inexistente.": "That organization does not exist.",
+    "No hay conexión con el servidor.": "No connection to the server.",
+    "Demasiadas solicitudes. Espera un momento.": "Too many requests. Wait a moment.",
+    "Demasiados intentos. Espera un momento.": "Too many attempts. Wait a moment.",
+    "El usuario debe tener al menos 3 caracteres.": "Username needs at least 3 characters.",
+    "Ingresa el nombre completo.": "Enter the full name.",
+    "La contraseña debe tener al menos 6 caracteres.": "Password needs at least 6 characters.",
+    "Rol no válido.": "Invalid role.",
+    "Ese nombre de usuario ya existe.": "That username already exists.",
+    "Usuario no encontrado.": "User not found.",
+    "Debe permanecer al menos un administrador activo.": "At least one administrator must stay active.",
+    "No puedes eliminar tu propia sesión activa.": "You can't delete your own active session.",
+    "No se puede eliminar el último administrador.": "The last administrator can't be deleted.",
+    "Completa nombre y correo.": "Enter name and email.",
+    "Ya existe una cuenta con ese correo.": "An account with that email already exists."
+  };
+  var PATRONES_EN = [
+    [/^Ya se llamó (\d+) veces\.$/, "Already called $1 times."],
+    [/^Pasaron más de (\d+) minutos\.$/, "More than $1 minutes have passed."],
+    [/^Ya no se puede (cancelar|cambiar): faltan menos de (\d+) minutos.*$/, "Too late: less than $2 minutes left."],
+    [/^Ya cambiaste la hora (\d+) veces\.$/, "You already changed the time $1 times."]
+  ];
+  function error(msg) {
+    if (actual !== "en" || !msg) return msg;
+    if (ERRORES_EN[msg]) return ERRORES_EN[msg];
+    for (var i = 0; i < PATRONES_EN.length; i++) if (PATRONES_EN[i][0].test(msg)) return msg.replace(PATRONES_EN[i][0], PATRONES_EN[i][1]);
+    return msg;
+  }
+
   return {
-    lang: lang, setLang: setLang, onChange: onChange, t: t, aplicarDOM: aplicarDOM,
+    error: error, lang: lang, setLang: setLang, onChange: onChange, t: t, aplicarDOM: aplicarDOM,
     hora: hora, fecha: fecha, numero: numero, vozLang: vozLang,
     entNombre: entNombre, entSede: entSede, entTipo: entTipo, srvNombre: srvNombre, prefNombre: prefNombre
   };

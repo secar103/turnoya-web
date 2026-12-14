@@ -3,3 +3,5 @@ Thumbs.db
 *.log
 android-package/
 dist/
+servidor/datos/
+servidor/datos-demo/
