@@ -4,4 +4,4 @@ Allow: /turnos.html
 Disallow: /admin.html
 Disallow: /tests/
 
-Sitemap: ./sitemap.xml
+Sitemap: https://secar103.github.io/turnoya-web/sitemap.xml

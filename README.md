@@ -6,7 +6,10 @@ TurnoYa permite a los ciudadanos de Tuluá solicitar turnos virtuales inmediatos
 
 ---
 
-## Ejecución rápida
+## URL Pública y Ejecución rápida
+
+- **Aplicación web en línea (GitHub Pages):** https://secar103.github.io/turnoya-web/
+- **Repositorio GitHub:** https://github.com/secar103/turnoya-web
 
 El proyecto utiliza JavaScript clásico (`window.TY`) sin compilación ni dependencias de instalación, por lo que funciona tanto desde un servidor local como abriendo los archivos HTML directamente:
 
