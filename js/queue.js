@@ -36,8 +36,18 @@ TY.queue = (function () {
     };
   }
 
+  // Serie compartida por todas las sedes del día: evita que dos sedes repitan un código
+  var serie = null;
+  function conSerie(s, fn) {
+    var antes = serie;
+    serie = s;
+    try { return fn(); } finally { serie = antes; }
+  }
+
   function nuevoTurno(fila, letra, datos, now) {
-    fila.contador[letra] = (fila.contador[letra] || 0) + 1;
+    var n = (fila.contador[letra] || 0) + 1;
+    if (serie) n = serie[letra] = Math.max((serie[letra] || 0) + 1, n);
+    fila.contador[letra] = n;
     var t = {
       codigo: letra + String(fila.contador[letra]).padStart(3, "0"),
       servicio: letra,
@@ -220,7 +230,7 @@ TY.queue = (function () {
   function transferir(fila, numero, letraDestino, now) {
     var mod = fila.modulos[numero - 1], t = mod && mod.turno && fila.turnos[mod.turno];
     if (!t) return falla("No hay turno en este módulo.");
-    if (!(letraDestino in fila.contador)) return falla("Servicio inexistente.");
+    if (!Object.prototype.hasOwnProperty.call(fila.contador, letraDestino)) return falla("Servicio inexistente.");
     if (letraDestino === t.servicio) return falla("Elige otro servicio.");
     var de = t.servicio;
     mod.turno = null;
@@ -364,7 +374,7 @@ TY.queue = (function () {
   }
 
   return {
-    lista: lista, nuevoTurno: nuevoTurno, crearFila: crearFila,
+    conSerie: conSerie, lista: lista, nuevoTurno: nuevoTurno, crearFila: crearFila,
     pedirPresencial: pedirPresencial, pedirVirtual: pedirVirtual, checkIn: checkIn,
     llamable: llamable, comparar: comparar, enOrden: enOrden, modulosActivos: modulosActivos,
     promedio: promedio, claveProyectada: claveProyectada, eta: eta, buscarTurno: buscarTurno,

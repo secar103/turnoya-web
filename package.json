@@ -1,0 +1,12 @@
+{
+  "name": "turnoya",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gestión de turnos ciudadanos sin hacer fila. Sin dependencias.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node servidor/servidor.js",
+    "demo": "node servidor/servidor.js --demo",
+    "test": "node tests/ejecutar.js && node --test tests/servidor.test.js"
+  }
+}

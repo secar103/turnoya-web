@@ -11,7 +11,7 @@
     var mis = S.misTurnos();
     for (var i = 0; i < mis.length; i++) {
       var m = mis[i], fila = est.entidades[m.entidad], tr = fila && fila.turnos[m.codigo];
-      if (tr) return { ent: TY.entidad(m.entidad), fila: fila, turno: tr, propio: true };
+      if (tr && S.esValido(est, m)) return { ent: TY.entidad(m.entidad), fila: fila, turno: tr, propio: true };
     }
     // Si no tiene turno propio, toma el primer turno activo de Univalle para mostrar datos reales en vivo
     var uv = TY.ENTIDADES[0], filaUv = est.entidades[uv.id];
@@ -121,8 +121,10 @@
         location.href = "turnos.html#" + encodeURIComponent(enc.entidadId) + "?buscar=" + encodeURIComponent(enc.turno.codigo);
       });
     }
-    dibujar();
-    S.suscribir(dibujar);
-    if (TY.i18n) TY.i18n.onChange(dibujar);
+    S.listo(function () {
+      dibujar();
+      S.suscribir(dibujar);
+      if (TY.i18n) TY.i18n.onChange(dibujar);
+    });
   });
 })();

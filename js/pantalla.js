@@ -3,7 +3,7 @@
    código de sala y síntesis de voz localizada (es-CO / en-US). */
 (function () {
   var Q = TY.queue, A = TY.agenda, U = TY.ui, S = TY.store;
-  var entId = null, visto = {}, sonido = false, audio = null, avisoTimer = null;
+  var entId = null, visto = {}, sonido = false, audio = null, avisoTimer = null, permisoSala = false;
 
   function $(id) { return document.getElementById(id); }
   function t(k, v) { return TY.i18n ? TY.i18n.t(k, v) : k; }
@@ -44,6 +44,8 @@
     var eSede = TY.i18n ? TY.i18n.entSede(ent) : ent.sede;
 
     $("sala-codigo").textContent = S.codigoSala(now, 0);
+    $("sala-login").hidden = !S.remoto || S.codigoSala(now, 0) !== "••••";
+    if (S.remoto && S.sesion() && !permisoSala) { permisoSala = true; S.pedir("api/sala", {}); }
     U.poner($("sala-titulo"), U.siglaHtml(ent) + "<div><h1>" + U.esc(eNom) + (ent.ciudad ? " · " + U.esc(ent.ciudad) : "") + "</h1><p>" + U.esc(eSede) + "</p></div>");
     var sel = $("sala-entidad");
     U.poner(sel, TY.ENTIDADES.map(function (e) {
@@ -57,7 +59,7 @@
     if (u && tr) {
       var srvNom = TY.i18n ? TY.i18n.srvNombre(ent, u.servicio) : TY.servicio(ent, u.servicio).nombre;
       U.poner(caja, '<span class="rotulo">' + U.esc(t("board_called_title")) + '</span><span class="sala-codigo-grande">' + u.codigo + '</span><span class="sala-modulo">' + U.esc(t("module_n", { n: u.modulo })) + '</span><span class="sala-servicio">' + U.esc(srvNom) + "</span>" +
-        '<div class="etiquetas">' + U.etiquetas(tr) + "</div>");
+        '<div class="etiquetas">' + U.etiquetas(tr.preferencial ? Object.assign({}, tr, { preferencial: "reservada", verificacion: null }) : tr) + "</div>");
       if (visto[entId] === undefined) visto[entId] = u.seq;
       else if (u.seq !== visto[entId]) {
         visto[entId] = u.seq;
@@ -108,8 +110,10 @@
       if (document.fullscreenElement) document.exitFullscreen();
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
     });
-    dibujar();
-    S.suscribir(dibujar);
-    if (TY.i18n) TY.i18n.onChange(dibujar);
+    S.listo(function () {
+      dibujar();
+      S.suscribir(dibujar);
+      if (TY.i18n) TY.i18n.onChange(dibujar);
+    });
   });
 })();

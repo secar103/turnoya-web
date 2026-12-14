@@ -17,7 +17,9 @@
   <meta property="og:site_name" content="TurnoYa">
   <meta property="og:title" content="Pedir turno | TurnoYa">
   <meta property="og:description" content="Elige entidad en Tuluá, solicita turno en línea y confirma tu llegada.">
-  <meta property="og:image" content="img/logo.webp">
+  <meta property="og:image" content="https://secar103.github.io/turnoya-web/img/icon-512.png">
+  <meta property="og:url" content="https://secar103.github.io/turnoya-web/turnos.html">
+  <link rel="canonical" href="https://secar103.github.io/turnoya-web/turnos.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Pedir turno | TurnoYa">
   <meta name="twitter:description" content="Elige entidad en Tuluá, solicita turno en línea y confirma tu llegada.">
@@ -109,13 +111,13 @@
         <label class="solo-lector" for="busqueda-ent" data-i18n="search_entities_label">Buscar entidad o servicio</label>
         <input type="search" id="busqueda-ent" data-i18n-placeholder="search_entities_placeholder" placeholder="Buscar por entidad, sede o servicio">
       </div>
-      <div class="vista-toggle" role="group" aria-label="Modo de visualización">
+      <div class="vista-toggle" role="group" data-i18n-aria="aria_view_mode" aria-label="Modo de visualización">
         <button type="button" id="vista-lista-btn" aria-pressed="true" data-icono="entidad"><span data-i18n="view_list">Lista</span></button>
         <button type="button" id="vista-mapa-btn" aria-pressed="false" data-icono="mapa"><span data-i18n="view_map">Mapa</span></button>
       </div>
     </div>
 
-    <div class="filtros" id="filtros" role="group" aria-label="Filtrar por tipo de entidad"></div>
+    <div class="filtros" id="filtros" role="group" data-i18n-aria="aria_type_filter" aria-label="Filtrar por tipo de entidad"></div>
 
     <div id="zona-lista-entidades">
       <div class="entidades" id="lista-entidades"></div>
@@ -151,7 +153,7 @@
       <p class="reloj" aria-hidden="true"><span id="reloj">--:--</span></p>
     </div>
     <div class="sedes-selector" id="ent-sedes" hidden></div>
-    <div class="tablero" id="tablero" role="region" aria-label="Turnos que se están atendiendo"></div>
+    <div class="tablero" id="tablero" role="region" data-i18n-aria="aria_now_serving" aria-label="Turnos que se están atendiendo"></div>
     <div class="pedir-grid">
       <div id="zona-form"></div>
       <div id="zona-turno" aria-live="polite"></div>
@@ -194,12 +196,14 @@
   </div>
 </div>
 
+<script src="js/entorno.js" defer></script>
 <script src="js/config.js" defer></script>
 <script src="js/i18n.js" defer></script>
 <script src="js/seguridad.js" defer></script>
 <script src="js/notificaciones.js" defer></script>
 <script src="js/queue.js" defer></script>
 <script src="js/agenda.js" defer></script>
+<script src="js/comandos.js" defer></script>
 <script src="js/simulador.js" defer></script>
 <script src="js/store.js" defer></script>
 <script src="js/ui.js" defer></script>

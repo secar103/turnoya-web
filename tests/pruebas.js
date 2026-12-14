@@ -329,5 +329,46 @@
     });
   }
 
+  if (TY.comandos) {
+    var estadoDe = function () {
+      var est = { entidades: {}, serie: {} };
+      ["univalle", "univalle-cali"].forEach(function (id) {
+        est.entidades[id] = Q.crearFila(TY.entidad(id), { abre: h(7), cierra: h(17) });
+      });
+      return est;
+    };
+    var ctx = function (extra) {
+      var c = { now: h(10), servidor: false, validarCodigoSala: function (x) { return x === "1234"; } };
+      for (var k in extra) c[k] = extra[k];
+      return c;
+    };
+
+    prueba("Comandos: los códigos no se repiten entre sedes", function () {
+      var est = estadoDe();
+      var a = TY.comandos.ejecutar(est, "pedirVirtual", { entidad: "univalle", servicio: "A" }, ctx());
+      var b = TY.comandos.ejecutar(est, "pedirVirtual", { entidad: "univalle-cali", servicio: "A" }, ctx());
+      cierto(a.ok && b.ok && a.turno.codigo !== b.turno.codigo, "códigos repetidos");
+    });
+
+    prueba("Comandos: fuera del horario no se emiten turnos", function () {
+      var r = TY.comandos.ejecutar(estadoDe(), "pedirVirtual", { entidad: "univalle", servicio: "A" }, ctx({ now: h(23, 30) }));
+      igual(r.ok, false);
+    });
+
+    prueba("Comandos: roles y entidad asignada", function () {
+      var est = estadoDe(), operador = { rol: "operador", entidad: "univalle" };
+      igual(TY.comandos.ejecutar(est, "cerrarFranja", { entidad: "univalle", inicio: h(11), cerrar: true }, ctx({ sesion: operador })).ok, false, "operador no cierra franjas");
+      igual(TY.comandos.ejecutar(est, "llamar", { entidad: "univalle-cali", modulo: 1 }, ctx({ sesion: operador })).ok, false, "otra entidad");
+      igual(TY.comandos.ejecutar(est, "llamar", { entidad: "univalle", modulo: 1 }, ctx({ sesion: operador })).ok, true);
+      igual(TY.comandos.ejecutar(est, "llamar", { entidad: "univalle", modulo: 1 }, ctx()).ok, false, "sin sesión");
+    });
+
+    prueba("Comandos: la referencia de prioridad exige 4 números y no se confía en el navegador", function () {
+      var r = TY.comandos.ejecutar(estadoDe(), "pedirVirtual", { entidad: "univalle", servicio: "A", preferencial: "adulto-mayor",
+        verificacion: { estado: "verificado", metodo: "digital", ref: "XXXXX" } }, ctx());
+      igual(r.turno.verificacion.estado, "pendiente-recepcion");
+    });
+  }
+
   TY.resultadosPruebas = resultados;
 })();

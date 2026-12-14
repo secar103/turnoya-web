@@ -28,9 +28,17 @@ TY.simulador = (function () {
   }
 
   function sembrar(est, now) {
+    est.serie = est.serie || {};
+    Q.conSerie(est.serie, function () { sembrarFilas(est, now); });
+  }
+  function paso(est, now) {
+    est.serie = est.serie || {};
+    Q.conSerie(est.serie, function () { mover(est, now); });
+  }
+
+  function sembrarFilas(est, now) {
     TY.ENTIDADES.forEach(function (ent, k) {
       var fila = est.entidades[ent.id];
-      ent.servicios.forEach(function (s, n) { fila.contador[s.letra] = 3 + ((k * 5 + n * 2) % 12); });
 
       // Turnos ya atendidos hoy (historial realista para analítica, SLA y satisfacción)
       ent.servicios.forEach(function (s, n) {
@@ -96,7 +104,7 @@ TY.simulador = (function () {
     });
   }
 
-  function paso(est, now) {
+  function mover(est, now) {
     TY.ENTIDADES.forEach(function (ent) {
       var fila = est.entidades[ent.id];
       Q.lista(fila).forEach(function (t) {

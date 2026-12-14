@@ -84,7 +84,7 @@ TY.ui = (function () {
     var h = "";
     if (turno.preferencial) {
       var motivo = TY.i18n ? TY.i18n.prefNombre(turno.preferencial) : TY.PREFERENCIAL[turno.preferencial];
-      h += '<span class="etiqueta etiqueta-pref">' + esc(TY.i18n ? t("tag_pref", { reason: motivo }) : "Preferencial · " + motivo) + "</span>";
+      h += '<span class="etiqueta etiqueta-pref">' + esc(turno.preferencial === "reservada" ? motivo : TY.i18n ? t("tag_pref", { reason: motivo }) : "Preferencial · " + motivo) + "</span>";
       if (!sinOrigen && turno.verificacion) {
         var ve = turno.verificacion.estado;
         if (ve === "verificado") h += '<span class="etiqueta etiqueta-ok">' + esc(TY.i18n ? t("pref_badge_verified") : "Prioridad verificada") + "</span>";
@@ -360,11 +360,13 @@ TY.ui = (function () {
       btnPriv.addEventListener("click", function () { modalPriv.hidden = false; });
       modalPriv.addEventListener("click", function (e) {
         if (e.target === modalPriv || e.target.closest("[data-cerrar-privacidad]")) modalPriv.hidden = true;
-        if (e.target.closest("[data-borrar-datos]") && TY.seguridad) {
-          TY.seguridad.borrarTodosDatosLocales();
-          avisar(t("privacy_erased"));
-          modalPriv.hidden = true;
-          if (TY.store) location.reload();
+        if (e.target.closest("[data-borrar-datos]") && TY.store) {
+          TY.store.borrarMisDatos().then(function (r) {
+            if (!r.ok) { avisar(r.error); return; }
+            avisar(t("privacy_erased"));
+            modalPriv.hidden = true;
+            location.reload();
+          });
         }
       });
     }

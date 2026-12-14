@@ -4,7 +4,7 @@ const raiz = path.join(__dirname, "..");
 const contexto = { console };
 contexto.window = contexto;
 vm.createContext(contexto);
-["js/config.js", "js/i18n.js", "js/seguridad.js", "js/apis.js", "js/queue.js", "js/agenda.js", "tests/pruebas.js"].forEach(function (f) {
+["js/config.js", "js/i18n.js", "js/seguridad.js", "js/apis.js", "js/queue.js", "js/agenda.js", "js/comandos.js", "tests/pruebas.js"].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(raiz, f), "utf8"), contexto, { filename: f });
 });
 let fallos = 0;
