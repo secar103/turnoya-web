@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /index.html
+Allow: /turnos.html
+Disallow: /admin.html
+Disallow: /tests/
+
+Sitemap: ./sitemap.xml

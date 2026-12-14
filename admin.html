@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Panel de atención | TurnoYa</title>
+  <meta name="description" content="Consola operativa de TurnoYa para funcionarios, gestión de módulos, métricas y seguridad.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#2F3CC4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TurnoYa">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="img/logo-marca.svg">
+  <link rel="alternate icon" type="image/webp" href="img/logo-icono.webp">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>(function(){var h=document.documentElement;try{var l=localStorage.getItem("ty-lang");if(l==="en")h.lang="en";var t=localStorage.getItem("ty-texto");if(t&&t!=="0")h.setAttribute("data-texto",t);var o={"ty-contraste":["data-contraste","alto"],"ty-enlaces":["data-enlaces","subrayados"],"ty-espaciado":["data-espaciado","amplio"],"ty-fuente":["data-fuente","legible"]};for(var k in o)if(localStorage.getItem(k)==="1")h.setAttribute(o[k][0],o[k][1]);}catch(e){}})();</script>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/accesibilidad.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="admin">
+<a class="saltar" href="#contenido" data-i18n="skip_content">Saltar al contenido principal</a>
+<header class="cabecera">
+  <div class="contenedor cabecera-contenido">
+    <a class="marca" href="index.html">
+      <img src="img/logo-marca.svg" alt="" width="46" height="32">
+      <span class="logo-texto">Turno<span class="logo-ya">Ya</span></span>
+      <span class="solo-lector" data-i18n="brand_home"> (ir al inicio)</span>
+    </a>
+    <div class="cabecera-derecha">
+      <nav class="cabecera-nav" id="cabecera-nav-menu" data-i18n-aria="nav_label" aria-label="Principal">
+        <a href="turnos.html" data-i18n="nav_ticket">Pedir turno</a>
+        <a href="pantalla.html" data-i18n="nav_board">Pantalla de sala</a>
+        <a href="admin.html" aria-current="page" data-i18n="nav_staff">Funcionarios</a>
+      </nav>
+      <div class="idioma-switch" role="group" data-i18n-aria="lang_label" aria-label="Idioma de la interfaz">
+        <button type="button" class="idioma-btn" data-lang-btn="es" aria-pressed="true">ES</button>
+        <button type="button" class="idioma-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="btn-menu-nav" id="btn-menu-nav" aria-expanded="false" aria-controls="cabecera-nav-menu" data-i18n-aria="nav_menu" aria-label="Menú" data-icono="menu"></button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+<div class="contenedor">
+  <!-- Acceso -->
+  <section id="vista-login" class="acceso-login" aria-labelledby="titulo-login">
+    <h1 id="titulo-login" data-i18n="admin_login_title">Acceso de funcionarios</h1>
+    <p class="suave" data-i18n="admin_login_sub">Inicia sesión para gestionar módulos, agenda y métricas de la entidad.</p>
+    <form id="form-login" class="panel" novalidate>
+      <div class="campo">
+        <label for="usuario" data-i18n="admin_user">Usuario</label>
+        <input type="text" id="usuario" autocomplete="username" autocapitalize="none">
+      </div>
+      <div class="campo">
+        <label for="clave" data-i18n="admin_pass">Contraseña</label>
+        <input type="password" id="clave" autocomplete="current-password">
+      </div>
+      <p class="error-campo" id="error-login" role="alert" hidden></p>
+      <button type="submit" class="btn btn-bloque" data-icono="candado" data-i18n="admin_enter">Entrar al panel</button>
+      <details class="nota-demo">
+        <summary data-i18n="admin_demo_summary">Cuentas de demostración disponibles</summary>
+        <ul>
+          <li><code>admin</code> / <code>turnoya</code> · Administrador general</li>
+          <li><code>supervisor</code> / <code>super123</code> · Supervisor de calidad</li>
+          <li><code>operador1</code> / <code>modulo123</code> · Operador Universidad del Valle</li>
+        </ul>
+      </details>
+    </form>
+  </section>
+
+  <!-- Consola de operaciones -->
+  <section id="vista-panel" class="admin-shell" aria-labelledby="titulo-panel" hidden>
+    <aside class="admin-sidebar" id="adm-sidebar">
+      <div class="admin-identidad">
+        <strong id="adm-sesion-nombre">Funcionario</strong>
+        <small id="adm-sesion-rol">Rol</small>
+      </div>
+
+      <div class="campo" style="margin:0">
+        <label for="adm-entidad" data-i18n="admin_entity">Entidad</label>
+        <select id="adm-entidad"></select>
+      </div>
+
+      <div class="sala-codigo-box">
+        <span data-i18n="admin_room_code">Código de sala</span>
+        <b id="adm-sala">----</b>
+      </div>
+
+      <nav class="admin-nav" role="tablist" aria-label="Secciones del panel">
+        <button type="button" class="admin-tab" role="tab" data-adm-tab="operacion" aria-selected="true" data-icono="entidad"><span data-i18n="admin_tab_ops">Operación</span></button>
+        <button type="button" class="admin-tab" role="tab" data-adm-tab="agenda" aria-selected="false" data-icono="calendario"><span data-i18n="admin_tab_agenda">Agenda</span></button>
+        <button type="button" class="admin-tab" role="tab" data-adm-tab="metricas" aria-selected="false" data-icono="grafico"><span data-i18n="admin_tab_metrics">Métricas</span></button>
+        <button type="button" class="admin-tab" role="tab" data-adm-tab="usuarios" aria-selected="false" data-icono="usuarios"><span data-i18n="admin_tab_users">Usuarios y seguridad</span></button>
+        <button type="button" class="admin-tab" role="tab" data-adm-tab="simulador" aria-selected="false" data-icono="ajustes"><span data-i18n="admin_tab_sim">Simulador</span></button>
+      </nav>
+
+      <div id="adm-sim-indicador" class="punto-vivo" hidden data-i18n="admin_sim_badge">Simulador activo</div>
+
+      <button type="button" class="btn-sec btn-chico" id="btn-salir" data-icono="salir" data-i18n="admin_logout">Cerrar sesión</button>
+    </aside>
+
+    <div class="admin-contenido">
+      <div class="admin-cabecera">
+        <h1 id="titulo-panel" data-i18n="admin_title">Panel de atención</h1>
+        <span class="reloj suave" id="adm-reloj">--:--</span>
+      </div>
+
+      <!-- Tab 1: Operación -->
+      <div id="adm-vista-operacion">
+        <div class="metricas" id="adm-metricas" role="region" aria-label="Resumen operativo"></div>
+        <h2 data-i18n="admin_modules">Módulos de atención</h2>
+        <div class="modulos" id="adm-modulos"></div>
+        <div class="admin-grid">
+          <section class="panel" aria-labelledby="t-cola">
+            <h2 id="t-cola" data-i18n="admin_waiting_title">Esperando en sala</h2>
+            <div id="adm-cola"></div>
+          </section>
+          <section class="panel" aria-labelledby="t-aus">
+            <h2 id="t-aus" data-i18n="admin_absent_title">Ausentes</h2>
+            <div id="adm-ausentes"></div>
+          </section>
+          <section class="panel" aria-labelledby="t-rec">
+            <h2 id="t-rec" data-i18n="admin_reception_title">Confirmar llegada en recepción</h2>
+            <p class="suave" data-i18n="admin_reception_desc">Registra la llegada presencial de un turno virtual o cita.</p>
+            <form id="form-recepcion" novalidate>
+              <div class="campo">
+                <label for="rec-codigo" data-i18n="admin_reception_code">Código del turno</label>
+                <input type="text" id="rec-codigo" autocomplete="off" autocapitalize="characters" placeholder="Ej. C013">
+              </div>
+              <p class="error-campo" id="rec-error" role="alert" hidden></p>
+              <button type="submit" class="btn" data-i18n="admin_reception_btn">Confirmar llegada</button>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 2: Agenda -->
+      <div id="adm-vista-agenda" hidden>
+        <div class="admin-grid">
+          <section class="panel" aria-labelledby="t-citas">
+            <h2 id="t-citas" data-i18n="admin_citas_title">Citas agendadas de hoy</h2>
+            <div id="adm-citas"></div>
+          </section>
+          <section class="panel" aria-labelledby="t-fr">
+            <h2 id="t-fr" data-i18n="admin_slots_title">Control visual de franjas horarias</h2>
+            <p class="suave" data-i18n="admin_slots_desc">Haz clic en una franja para cerrarla o reabrirla al público.</p>
+            <div id="adm-franjas"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 3: Métricas -->
+      <div id="adm-vista-metricas" hidden>
+        <div class="admin-cabecera" style="margin-bottom:16px">
+          <h2 style="margin:0" data-i18n="admin_metrics_title">Métricas de éxito y desempeño</h2>
+          <button type="button" class="btn-sec btn-chico" id="btn-exportar-csv" data-icono="descargar" data-i18n="admin_export_csv">Exportar reporte CSV</button>
+        </div>
+        <div class="metricas" id="adm-kpis-exito"></div>
+        <div class="analitica-grid">
+          <section class="panel" aria-labelledby="t-grafica">
+            <h3 id="t-grafica" data-i18n="admin_chart_title">Atención y espera por servicio</h3>
+            <div id="adm-grafica"></div>
+          </section>
+          <section class="panel" aria-labelledby="t-desglose">
+            <h3 id="t-desglose" data-i18n="admin_table_services">Desglose por servicio</h3>
+            <div id="adm-desglose"></div>
+          </section>
+        </div>
+        <section class="panel" style="margin-top:20px" aria-labelledby="t-feedback">
+          <h3 id="t-feedback" data-i18n="admin_feedback_title">Retroalimentación reciente de ciudadanos</h3>
+          <div id="adm-comentarios"></div>
+        </section>
+      </div>
+
+      <!-- Tab 4: Usuarios y seguridad -->
+      <div id="adm-vista-usuarios" hidden>
+        <div class="admin-grid">
+          <section class="panel" aria-labelledby="t-usr-lista" style="grid-column:1 / -1">
+            <h2 id="t-usr-lista" data-i18n="admin_users_title">Gestión de usuarios del sistema</h2>
+            <div id="adm-seguridad-estado" style="margin-bottom:12px"></div>
+            <div id="adm-usuarios-permiso"></div>
+            <div id="adm-usuarios-tabla"></div>
+          </section>
+          <section class="panel" id="adm-crear-usuario-panel" aria-labelledby="t-usr-nuevo">
+            <h2 id="t-usr-nuevo" data-i18n="admin_create_user">Crear nuevo funcionario</h2>
+            <form id="form-nuevo-usuario" novalidate>
+              <div class="campo"><label for="nu-nombre" data-i18n="admin_full_name">Nombre completo</label><input type="text" id="nu-nombre" placeholder="Ej. Laura Pérez"></div>
+              <div class="campo"><label for="nu-usuario" data-i18n="admin_user">Usuario</label><input type="text" id="nu-usuario" autocomplete="off" autocapitalize="none" placeholder="Ej. lperez"></div>
+              <div class="campo">
+                <label for="nu-clave" data-i18n="admin_pass_min">Contraseña (mín. 6 caracteres)</label>
+                <input type="password" id="nu-clave" autocomplete="new-password">
+                <div class="fuerza-barra" id="usr-fuerza-barra" data-nivel="0"><span></span><span></span><span></span><span></span></div>
+                <small class="meta" id="usr-fuerza-txt"></small>
+              </div>
+              <div class="campo">
+                <label for="nu-rol" data-i18n="admin_role">Rol</label>
+                <select id="nu-rol">
+                  <option value="operador" data-i18n="admin_role_op">Operador de módulo</option>
+                  <option value="supervisor" data-i18n="admin_role_sup">Supervisor de calidad</option>
+                  <option value="admin" data-i18n="admin_role_admin">Administrador</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="nu-entidad" data-i18n="admin_assigned_ent">Entidad asignada</label>
+                <select id="nu-entidad"></select>
+              </div>
+              <p class="error-campo" id="nu-error" role="alert" hidden></p>
+              <button type="submit" class="btn" data-icono="escudo" data-i18n="admin_btn_create_usr">Crear usuario</button>
+            </form>
+          </section>
+          <section class="panel" aria-labelledby="t-auditoria">
+            <h2 id="t-auditoria" data-i18n="admin_audit_title">Registro de auditoría de seguridad</h2>
+            <div id="adm-auditoria"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 5: Simulador -->
+      <div id="adm-vista-simulador" hidden>
+        <section class="panel" style="max-width:34rem" aria-labelledby="t-sim">
+          <h2 id="t-sim" data-i18n="admin_sim_title">Simulador de demanda</h2>
+          <div class="sim" id="adm-sim"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie-contenido">
+    <p data-i18n="footer_tag">TurnoYa · Gestión de turnos ciudadanos en Tuluá</p>
+    <p><span data-i18n="footer_course">Proyecto Integrador I · Universidad del Valle, Sede Tuluá</span> <button type="button" class="pie-enlace" id="btn-instalar-pwa" hidden data-i18n="pwa_install_btn">Instalar app</button></p>
+  </div>
+</footer>
+
+<script src="js/config.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/seguridad.js" defer></script>
+<script src="js/queue.js" defer></script>
+<script src="js/agenda.js" defer></script>
+<script src="js/simulador.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/accesibilidad.js" defer></script>
+<script src="js/admin.js" defer></script>
+</body>
+</html>

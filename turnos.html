@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pedir turno | TurnoYa</title>
+  <meta name="description" content="Solicita un turno virtual, reserva cita por hora o consulta el mapa de entidades en Tuluá, Cali, Buga y Zarzal.">
+  <meta name="robots" content="index, follow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#2F3CC4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TurnoYa">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TurnoYa">
+  <meta property="og:title" content="Pedir turno | TurnoYa">
+  <meta property="og:description" content="Elige entidad en Tuluá, solicita turno en línea y confirma tu llegada.">
+  <meta property="og:image" content="img/logo.webp">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Pedir turno | TurnoYa">
+  <meta name="twitter:description" content="Elige entidad en Tuluá, solicita turno en línea y confirma tu llegada.">
+  <link rel="icon" type="image/svg+xml" href="img/logo-marca.svg">
+  <link rel="alternate icon" type="image/webp" href="img/logo-icono.webp">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <script>(function(){var h=document.documentElement;try{var l=localStorage.getItem("ty-lang");if(l==="en")h.lang="en";var t=localStorage.getItem("ty-texto");if(t&&t!=="0")h.setAttribute("data-texto",t);var o={"ty-contraste":["data-contraste","alto"],"ty-enlaces":["data-enlaces","subrayados"],"ty-espaciado":["data-espaciado","amplio"],"ty-fuente":["data-fuente","legible"]};for(var k in o)if(localStorage.getItem(k)==="1")h.setAttribute(o[k][0],o[k][1]);}catch(e){}})();</script>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/accesibilidad.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "Entidades con atención en TurnoYa Tuluá",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Universidad del Valle Sede Tuluá" },
+      { "@type": "ListItem", "position": 2, "name": "Banco Andino Oficina Centro" },
+      { "@type": "ListItem", "position": 3, "name": "Hospital Central Consulta externa" },
+      { "@type": "ListItem", "position": 4, "name": "EPS Vida Sana" },
+      { "@type": "ListItem", "position": 5, "name": "Alcaldía Municipal de Tuluá" },
+      { "@type": "ListItem", "position": 6, "name": "Laboratorio Vital" }
+    ]
+  }
+  </script>
+</head>
+<body data-pagina="turnos">
+<a class="saltar" href="#contenido" data-i18n="skip_content">Saltar al contenido principal</a>
+<header class="cabecera">
+  <div class="contenedor cabecera-contenido">
+    <a class="marca" href="index.html">
+      <img src="img/logo-marca.svg" alt="" width="46" height="32">
+      <span class="logo-texto">Turno<span class="logo-ya">Ya</span></span>
+      <span class="solo-lector" data-i18n="brand_home"> (ir al inicio)</span>
+    </a>
+    <div class="cabecera-derecha">
+      <nav class="cabecera-nav" id="cabecera-nav-menu" data-i18n-aria="nav_label" aria-label="Principal">
+        <a href="turnos.html" aria-current="page" data-i18n="nav_ticket">Pedir turno</a>
+        <a href="pantalla.html" data-i18n="nav_board">Pantalla de sala</a>
+        <a href="admin.html" data-i18n="nav_staff">Funcionarios</a>
+      </nav>
+      <div class="idioma-switch" role="group" data-i18n-aria="lang_label" aria-label="Idioma de la interfaz">
+        <button type="button" class="idioma-btn" data-lang-btn="es" aria-pressed="true">ES</button>
+        <button type="button" class="idioma-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="btn-menu-nav" id="btn-menu-nav" aria-expanded="false" aria-controls="cabecera-nav-menu" data-i18n-aria="nav_menu" aria-label="Menú" data-icono="menu"></button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+<div class="contenedor pagina">
+  <div class="barra-utilidades" id="barra-utilidades">
+    <div class="barra-utilidades-grupo">
+      <button type="button" class="btn-sec btn-chico" id="btn-perfil" data-icono="usuario">
+        <span data-i18n="citizen_account_btn">Mi perfil</span> · <span id="perfil-etiqueta" data-i18n="citizen_guest">Invitado</span>
+      </button>
+      <button type="button" class="btn-sec btn-chico" id="btn-notif" data-icono="notificacion">
+        <span id="notif-etiqueta" data-i18n="notif_enable">Activar notificaciones</span>
+      </button>
+      <button type="button" class="btn-texto btn-chico" id="btn-notif-probar" hidden data-i18n="notif_test">Probar aviso</button>
+      <span class="etiqueta etiqueta-estado" id="clima-tulua" hidden></span>
+    </div>
+    <form class="barra-utilidades-grupo" id="form-buscar-turnos" novalidate>
+      <label class="solo-lector" for="buscar-codigo-turnos" data-i18n="lookup_title">Buscar turno</label>
+      <input type="search" id="buscar-codigo-turnos" autocomplete="off" autocapitalize="characters" data-i18n-placeholder="lookup_placeholder" placeholder="Ej. A012">
+      <button type="submit" class="btn-sec btn-chico" data-icono="buscar" data-i18n="lookup_btn">Buscar</button>
+    </form>
+  </div>
+
+  <div class="banner-kiosco" id="banner-kiosco" hidden>
+    <p><b data-i18n="kiosk_banner_title">Kiosco de recepción · Turno presencial</b></p>
+    <p><span data-i18n="kiosk_room_code">Código de sala para turnos virtuales:</span> <b id="kiosco-codigo">----</b></p>
+  </div>
+
+  <section class="mis-turnos" id="mis-turnos" aria-labelledby="titulo-mis" hidden>
+    <h2 id="titulo-mis" data-i18n="my_tickets">Mis turnos activos</h2>
+    <div class="mis-turnos-lista" id="mis-turnos-lista"></div>
+  </section>
+
+  <!-- Vista 1: elegir entidad -->
+  <section id="vista-listado" aria-labelledby="titulo-listado">
+    <h1 id="titulo-listado" data-i18n="page_title_tickets">Pedir turno</h1>
+    <p class="suave" id="intro-listado" data-i18n="page_intro_tickets">Elige una entidad en Tuluá para ver su fila actual o reservar una hora.</p>
+
+    <div class="controles-listado">
+      <div class="busqueda-entidades">
+        <label class="solo-lector" for="busqueda-ent" data-i18n="search_entities_label">Buscar entidad o servicio</label>
+        <input type="search" id="busqueda-ent" data-i18n-placeholder="search_entities_placeholder" placeholder="Buscar por entidad, sede o servicio">
+      </div>
+      <div class="vista-toggle" role="group" aria-label="Modo de visualización">
+        <button type="button" id="vista-lista-btn" aria-pressed="true" data-icono="entidad"><span data-i18n="view_list">Lista</span></button>
+        <button type="button" id="vista-mapa-btn" aria-pressed="false" data-icono="mapa"><span data-i18n="view_map">Mapa</span></button>
+      </div>
+    </div>
+
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar por tipo de entidad"></div>
+
+    <div id="zona-lista-entidades">
+      <div class="entidades" id="lista-entidades"></div>
+    </div>
+
+    <div class="mapa-panel" id="zona-mapa" hidden>
+      <div class="mapa-barra">
+        <div class="barra-utilidades-grupo">
+          <button type="button" class="btn-sec btn-chico" id="btn-ubicar" data-icono="ubicacion" data-i18n="map_locate_btn">Usar mi ubicación</button>
+          <button type="button" class="btn-texto btn-chico" id="btn-centro-tulua" data-i18n="map_center_fallback">Usar centro de Tuluá</button>
+        </div>
+        <span class="meta" id="mapa-estado" data-i18n="map_osm_note">Mapa interactivo con OpenStreetMap (y vista vectorial sin conexión).</span>
+      </div>
+      <div id="mapa-canvas"></div>
+    </div>
+  </section>
+
+  <!-- Vista 1b: escoger sede de una entidad -->
+  <section id="vista-sedes" aria-labelledby="sedes-nombre" tabindex="-1" hidden>
+    <div class="barra-entidad">
+      <button type="button" class="btn-sec btn-chico" id="btn-volver-sedes" data-icono="volver" data-i18n="back_entities">Entidades</button>
+      <div class="titulo" id="sedes-titulo"></div>
+    </div>
+    <p class="suave" id="sedes-intro" style="margin:0 0 var(--esp-4)"></p>
+    <div class="entidades" id="lista-sedes-grupo"></div>
+  </section>
+
+  <!-- Vista 2: una entidad -->
+  <section id="vista-entidad" aria-labelledby="ent-nombre" tabindex="-1" hidden>
+    <div class="barra-entidad">
+      <button type="button" class="btn-sec btn-chico" id="btn-volver" data-icono="volver" data-i18n="back_branches">Cambiar sede</button>
+      <div class="titulo" id="ent-titulo"></div>
+      <p class="reloj" aria-hidden="true"><span id="reloj">--:--</span></p>
+    </div>
+    <div class="sedes-selector" id="ent-sedes" hidden></div>
+    <div class="tablero" id="tablero" role="region" aria-label="Turnos que se están atendiendo"></div>
+    <div class="pedir-grid">
+      <div id="zona-form"></div>
+      <div id="zona-turno" aria-live="polite"></div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie-contenido">
+    <p data-i18n="footer_tag">TurnoYa · Gestión de turnos ciudadanos en Tuluá</p>
+    <p><span data-i18n="footer_course">Proyecto Integrador I · Universidad del Valle, Sede Tuluá</span> · <button type="button" class="pie-enlace" id="btn-privacidad" data-i18n="footer_privacy">Privacidad y datos</button> <button type="button" class="pie-enlace" id="btn-instalar-pwa" hidden data-i18n="pwa_install_btn">Instalar app</button></p>
+  </div>
+</footer>
+
+<!-- Modal Perfil Ciudadano -->
+<div class="modal-fondo" id="modal-perfil" role="dialog" aria-modal="true" aria-labelledby="perfil-titulo" hidden>
+  <div class="modal">
+    <div class="modal-cabeza">
+      <h2 id="perfil-titulo" data-i18n="profile_title">Perfil ciudadano</h2>
+      <button type="button" class="modal-cerrar" id="cerrar-perfil" data-i18n-aria="close" aria-label="Cerrar" data-icono="cerrar"></button>
+    </div>
+    <div id="perfil-contenido"></div>
+  </div>
+</div>
+
+<!-- Modal Privacidad -->
+<div class="modal-fondo" id="modal-privacidad" role="dialog" aria-modal="true" aria-labelledby="priv-titulo" hidden>
+  <div class="modal">
+    <div class="modal-cabeza">
+      <h2 id="priv-titulo" data-i18n="privacy_title">Protección de datos y privacidad</h2>
+      <button type="button" class="modal-cerrar" data-cerrar-privacidad data-i18n-aria="close" aria-label="Cerrar" data-icono="cerrar"></button>
+    </div>
+    <p data-i18n="privacy_body_1">TurnoYa aplica principios de minimización de datos conforme a la Ley 1581 de 2012 (Colombia): solo se solicita tu nombre o documento de forma opcional para facilitar la atención presencial.</p>
+    <p class="suave" data-i18n="privacy_body_2">Los documentos y teléfonos se enmascaran automáticamente en pantalla y las credenciales del personal se protegen con hash SHA-256 con sal única por usuario.</p>
+    <div class="ticket-acciones" style="justify-content:flex-start">
+      <button type="button" class="btn-sec btn-peligro" data-borrar-datos data-i18n="privacy_erase">Borrar todos mis datos locales</button>
+      <button type="button" class="btn-texto" data-cerrar-privacidad data-i18n="close">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/seguridad.js" defer></script>
+<script src="js/notificaciones.js" defer></script>
+<script src="js/queue.js" defer></script>
+<script src="js/agenda.js" defer></script>
+<script src="js/simulador.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/apis.js" defer></script>
+<script src="js/mapa.js" defer></script>
+<script src="js/accesibilidad.js" defer></script>
+<script src="js/ciudadano.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "id": "./",
+  "name": "TurnoYa — Turnos ciudadanos sin filas",
+  "short_name": "TurnoYa",
+  "description": "Sistema multiplataforma de gestión de turnos virtuales, citas programadas y pantallas de sala en Tuluá, Cali, Buga y Zarzal.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F8FC",
+  "theme_color": "#2F3CC4",
+  "lang": "es-CO",
+  "categories": ["utilities", "government", "productivity"],
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "img/logo-marca.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pedir turno",
+      "short_name": "Turnos",
+      "url": "./turnos.html",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Pantalla de sala",
+      "short_name": "Sala",
+      "url": "./pantalla.html",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

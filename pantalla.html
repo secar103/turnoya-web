@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pantalla de sala | TurnoYa</title>
+  <meta name="description" content="Pantalla de sala de espera de TurnoYa: turnos llamados en vivo y próximas citas.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0E1020">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TurnoYa">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="img/logo-marca.svg">
+  <link rel="alternate icon" type="image/webp" href="img/logo-icono.webp">
+  <link rel="manifest" href="manifest.json">
+  <script>(function(){var h=document.documentElement;try{var l=localStorage.getItem("ty-lang");if(l==="en")h.lang="en";var t=localStorage.getItem("ty-texto");if(t&&t!=="0")h.setAttribute("data-texto",t);var o={"ty-contraste":["data-contraste","alto"],"ty-enlaces":["data-enlaces","subrayados"],"ty-espaciado":["data-espaciado","amplio"],"ty-fuente":["data-fuente","legible"]};for(var k in o)if(localStorage.getItem(k)==="1")h.setAttribute(o[k][0],o[k][1]);}catch(e){}})();</script>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/accesibilidad.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="pantalla" data-pagina="pantalla">
+<a class="saltar" href="#contenido" data-i18n="skip_content">Saltar al contenido principal</a>
+<main id="contenido" class="sala" tabindex="-1">
+  <div class="sala-barra">
+    <div class="titulo" id="sala-titulo"></div>
+    <p class="sala-reloj" id="sala-reloj" aria-hidden="true">--:--</p>
+    <div class="sala-controles">
+      <div>
+        <label class="solo-lector" for="sala-entidad" data-i18n="board_entity_label">Entidad</label>
+        <select id="sala-entidad"></select>
+      </div>
+      <div class="idioma-switch" role="group" data-i18n-aria="lang_label" aria-label="Idioma">
+        <button type="button" class="idioma-btn" data-lang-btn="es" aria-pressed="true">ES</button>
+        <button type="button" class="idioma-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="btn-sec btn-chico" id="btn-sonido" aria-pressed="false" data-icono="sonido"><span id="sonido-txt" data-i18n="board_sound_off">Activar sonido</span></button>
+      <button type="button" class="btn-sec btn-chico" id="btn-pantalla" data-i18n="board_fullscreen">Pantalla completa</button>
+      <a class="btn-sec btn-chico" href="index.html" data-i18n="board_exit">Salir</a>
+    </div>
+  </div>
+
+  <div class="sala-cuerpo">
+    <section class="sala-ahora" id="sala-ahora" data-i18n-aria="board_waiting_label" aria-label="Último turno llamado"></section>
+    <div class="sala-lado">
+      <section class="sala-caja" aria-labelledby="t-hist">
+        <h2 id="t-hist" data-i18n="board_history">Últimos llamados</h2>
+        <ul class="sala-lista" id="sala-hist"></ul>
+      </section>
+      <section class="sala-caja" aria-labelledby="t-citas">
+        <h2 id="t-citas" data-i18n="board_upcoming">Próximas citas</h2>
+        <ul class="sala-lista" id="sala-citas"></ul>
+      </section>
+    </div>
+  </div>
+
+  <div class="sala-pie">
+    <p style="margin:0"><span data-i18n="board_footer_code">Código de sala para confirmar llegada:</span> <b id="sala-codigo">----</b></p>
+    <p style="margin:0" data-i18n="board_footer_warn">Si te llaman y no estás presente, el turno pasa a ausente.</p>
+  </div>
+</main>
+
+<script src="js/config.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/queue.js" defer></script>
+<script src="js/agenda.js" defer></script>
+<script src="js/simulador.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/accesibilidad.js" defer></script>
+<script src="js/pantalla.js" defer></script>
+</body>
+</html>

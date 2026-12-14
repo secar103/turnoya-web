@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pruebas del motor y rendimiento | TurnoYa</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #0f172a; }
+    li { margin: .25rem 0; } .ok { color: #16794b; } .falla { color: #c2272d; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #cbd5e1; font-variant-numeric: tabular-nums; }
+    th { background: #eef2f8; }
+  </style>
+</head>
+<body>
+<h1>Pruebas del motor de turnos, seguridad y rendimiento</h1>
+<p id="resumen"></p>
+<ul id="lista"></ul>
+
+<h2>Pruebas de rendimiento (Benchmark local)</h2>
+<div id="rendimiento"></div>
+
+<script src="../js/config.js"></script>
+<script src="../js/i18n.js"></script>
+<script src="../js/seguridad.js"></script>
+<script src="../js/apis.js"></script>
+<script src="../js/queue.js"></script>
+<script src="../js/agenda.js"></script>
+<script src="../js/ui.js"></script>
+<script src="pruebas.js"></script>
+<script>
+  var r = TY.resultadosPruebas, malas = r.filter(function (x) { return !x.ok; }).length;
+  document.getElementById("resumen").textContent = (r.length - malas) + " de " + r.length + " pruebas correctas";
+  document.getElementById("lista").innerHTML = r.map(function (x) {
+    return '<li class="' + (x.ok ? "ok" : "falla") + '">' + (x.ok ? "✔ " : "✘ ") + x.nombre + (x.ok ? "" : " — " + x.error) + "</li>";
+  }).join("");
+
+  (function () {
+    function medir(nombre, fn) {
+      var t0 = performance.now();
+      fn();
+      return { nombre: nombre, ms: (performance.now() - t0).toFixed(2) };
+    }
+    var Q = TY.queue, A = TY.agenda, S = TY.seguridad, U = TY.ui;
+    var baseNow = new Date(2026, 11, 12, 9, 0, 0).getTime();
+    var fila = Q.crearFila({ servicios: [{ letra: "A", nombre: "Matrículas" }] }, { abre: baseNow - 3600000, cierra: baseNow + 28800000 });
+
+    var benchmarks = [
+      medir("1.000 operaciones de cola (emisión + orden + ETA)", function () {
+        for (var i = 0; i < 333; i++) {
+          var t = Q.pedirPresencial(fila, "A", null, baseNow + i * 1000);
+          Q.enOrden(fila, ["A"], baseNow + i * 1000, false);
+          Q.eta(fila, t, baseNow + i * 1000);
+        }
+      }),
+      medir("100 consultas de agenda y disponibilidad de franjas", function () {
+        for (var i = 0; i < 100; i++) A.listar(fila, "A", baseNow);
+      }),
+      medir("50 hashes SHA-256 iterados con sal (64 rondas c/u)", function () {
+        for (var i = 0; i < 50; i++) S.hashClave("claveDemo" + i, "sal" + i);
+      }),
+      medir("50 generaciones de códigos QR Versión 2-L SVG", function () {
+        for (var i = 0; i < 50; i++) U.qrSvg("TURNOYA:univalle:A" + String(i).padStart(3, "0"));
+      })
+    ];
+
+    var tablaHtml =
+      "<table><thead><tr><th>Operación medida</th><th>Tiempo</th></tr></thead><tbody>" +
+      benchmarks.map(function (b) { return "<tr><td>" + b.nombre + "</td><td><b>" + b.ms + " ms</b></td></tr>"; }).join("") +
+      "</tbody></table>";
+    document.getElementById("rendimiento").innerHTML = tablaHtml + '<p id="nav-timing"></p>';
+
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        var el = document.getElementById("nav-timing");
+        if (nav && el) {
+          el.innerHTML = "Carga de página: DOM interactivo en <b>" + Math.round(nav.domInteractive) + " ms</b> · Carga total en <b>" + Math.round(nav.loadEventEnd || nav.domComplete) + " ms</b>.";
+        }
+      }, 0);
+    });
+  })();
+</script>
+</body>
+</html>
